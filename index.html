@@ -193,7 +193,7 @@ body.dark .modal .box{border-color:#34344a}
 .modal td{padding:8px 6px;border-bottom:1px solid var(--line)}
 .stars{font-size:34px;letter-spacing:6px;cursor:pointer}.stars span{opacity:.3}.stars span.on{opacity:1}
 
-@media(max-width:760px){.logo{font-size:12px;letter-spacing:1.8px;padding:8px 12px 8px 10px;gap:7px}.stripes{height:13px}.stripes i{width:5px}#langSel{padding:8px 6px!important;font-size:14px}.iconbtn{padding:7px 11px;font-size:12.5px}.avatar{width:40px;height:40px}.passfoot{gap:9px}.barcode{width:44px}.passfoot .bcs{font-size:8.5px;letter-spacing:1px}.passfoot .stamp{font-size:8px;padding:3px 5px;letter-spacing:1px}#inbox{width:100%}#thread{display:none}#adminBody.open #inbox{display:none}#adminBody.open #thread{display:flex}#backBtn{display:inline-block!important}.bubble{max-width:86%}.card{padding:24px 20px 0}.passfoot{margin:22px -20px 0;padding:12px 20px}.card h1{font-size:32px}}
+@media(max-width:760px){.logo{font-size:12px;letter-spacing:1.8px;padding:8px 12px 8px 10px;gap:7px}.stripes{height:13px}.stripes i{width:5px}.iconbtn{padding:7px 11px;font-size:12.5px}.avatar{width:40px;height:40px}.passfoot{gap:9px}.barcode{width:44px}.passfoot .bcs{font-size:8.5px;letter-spacing:1px}.passfoot .stamp{font-size:8px;padding:3px 5px;letter-spacing:1px}#inbox{width:100%}#thread{display:none}#adminBody.open #inbox{display:none}#adminBody.open #thread{display:flex}#backBtn{display:inline-block!important}.bubble{max-width:86%}.card{padding:24px 20px 0}.passfoot{margin:22px -20px 0;padding:12px 20px}.card h1{font-size:32px}}
 #backBtn{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -204,17 +204,16 @@ body.dark .modal .box{border-color:#34344a}
 <section id="join">
   <div class="card">
     <div class="row"><span class="logo"><span class="stripes"><i></i><i></i><i></i></span>CAMPUSCODE</span><span class="sp"></span>
-      <select id="langSel" class="field" style="width:auto;padding:8px"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select>
       <button class="smallbtn" id="darkBtnJoin">🌙</button></div>
     <div class="kicker" style="margin-top:18px">Student Pass · Arena Access</div>
-    <h1>OpenVerse '26<br><span data-i18n="support">Support Chat</span></h1>
-    <p data-i18n="joinDesc">Have a doubt about Round 1, submission, or your team? Enter your team name and email, and chat directly with Team CampusCode.</p>
-    <label data-i18n="team">Team name</label>
+    <h1>OpenVerse '26<br><span>Support Chat</span></h1>
+    <p>Have a doubt about Round 1, submission, or your team? Enter your team name and email, and chat directly with Team CampusCode.</p>
+    <label>Team name</label>
     <input class="field" id="teamInput" placeholder="e.g. CodeCrafters" autocomplete="off">
-    <label data-i18n="email">Email ID</label>
+    <label>Email ID</label>
     <input class="field" id="emailInput" type="email" placeholder="you@example.com" autocomplete="email">
     <div class="err" id="joinErr"></div>
-    <button class="joinbtn" id="joinBtn" data-i18n="join">Join Chat →</button>
+    <button class="joinbtn" id="joinBtn">Join Chat →</button>
     <div class="passfoot"><div class="barcode"></div><div class="bcs">BUILD / COMPETE /<br>SHIP · CHENNAI · INDIA</div><div class="stamp">ARENA ACCESS</div></div>
   </div>
 </section>
@@ -225,20 +224,19 @@ body.dark .modal .box{border-color:#34344a}
     <div class="avatar">CC</div>
     <div><div class="t">HackMate Support</div><div class="s" id="studentStatus">connecting…</div></div>
     <div class="sp"></div>
-    <select id="langSel2" class="iconbtn"><option value="en">EN</option><option value="te">తె</option><option value="hi">हि</option></select>
     <button class="iconbtn" id="darkBtn">🌙</button>
     <button class="iconbtn" id="downloadBtn" title="Download chat history">⬇</button>
     <button class="iconbtn" id="reportBtn" title="Report issue">⚠</button>
-    <button class="iconbtn" id="endBtn" data-i18n="end">End Chat</button>
+    <button class="iconbtn" id="endBtn">End Chat</button>
   </div>
   <div id="msgs"></div>
   <div id="closedBar" class="hidden" style="padding:18px;background:var(--card);text-align:center;border-top:1px solid var(--line)">
-    <div style="font-weight:800;margin-bottom:6px">🔒 <span data-i18n="closed">This chat is closed</span></div>
-    <div style="color:var(--mut);font-size:14px;margin-bottom:10px" data-i18n="closedDesc">Chat data is deleted within a few minutes. Start a new chat if you need help again.</div>
-    <div id="rateBox"><div style="font-size:14px;font-weight:700" data-i18n="rate">Rate your support experience</div>
+    <div style="font-weight:800;margin-bottom:6px">🔒 <span>This chat is closed</span></div>
+    <div style="color:var(--mut);font-size:14px;margin-bottom:10px">Chat data is deleted within a few minutes. Start a new chat if you need help again.</div>
+    <div id="rateBox"><div style="font-size:14px;font-weight:700">Rate your support experience</div>
       <div class="stars" id="stars"><span data-v="1">⭐</span><span data-v="2">⭐</span><span data-v="3">⭐</span><span data-v="4">⭐</span><span data-v="5">⭐</span></div>
       <div id="rateThanks" style="color:var(--wa2);font-weight:700"></div></div>
-    <button class="joinbtn" id="newChatBtn" style="max-width:320px;margin:12px auto 0" data-i18n="newChat">Start New Chat</button>
+    <button class="joinbtn" id="newChatBtn" style="max-width:320px;margin:12px auto 0">Start New Chat</button>
   </div>
   <div class="quick" id="quick"></div>
   <div class="composer" id="studentComposer">
@@ -320,13 +318,8 @@ const time=ts=>new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digi
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 function hash(s){let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)}
 async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-/* ---- i18n (10) ---- */
-const I18N={
- en:{support:'Support Chat',joinDesc:'Have a doubt about Round 1, submission, or your team? Enter your team name and email, and chat directly with Team CampusCode.',team:'Team name',email:'Email ID',join:'Join Chat →',end:'End Chat',closed:'This chat is closed',closedDesc:'Chat data is deleted within a few minutes. Start a new chat if you need help again.',rate:'Rate your support experience',newChat:'Start New Chat',type:'Type your message',online:'online • replies here',typing:'Team CampusCode is typing…'},
- te:{support:'సపోర్ట్ చాట్',joinDesc:'Round 1, submission లేదా మీ team గురించి doubt ఉందా? Team name, email ఇచ్చి Team CampusCode తో direct గా chat చేయండి.',team:'Team పేరు',email:'Email ID',join:'Chat లో చేరండి →',end:'Chat ముగించండి',closed:'ఈ chat మూసివేయబడింది',closedDesc:'Chat data కొన్ని నిమిషాల్లో delete అవుతుంది. మళ్లీ help కావాలంటే కొత్త chat ప్రారంభించండి.',rate:'Support experience ని rate చేయండి',newChat:'కొత్త Chat ప్రారంభించండి',type:'మీ message రాయండి',online:'online • ఇక్కడే reply వస్తుంది',typing:'Team CampusCode type చేస్తోంది…'},
- hi:{support:'सपोर्ट चैट',joinDesc:'Round 1, submission या आपकी team के बारे में doubt है? Team name और email डालकर Team CampusCode से सीधे chat करें।',team:'Team का नाम',email:'Email ID',join:'Chat में जुड़ें →',end:'Chat समाप्त करें',closed:'यह chat बंद हो गई है',closedDesc:'Chat data कुछ मिनटों में delete हो जाएगा। फिर help चाहिए तो नई chat शुरू करें।',rate:'Support experience को rate करें',newChat:'नई Chat शुरू करें',type:'अपना message लिखें',online:'online • यहीं reply मिलेगा',typing:'Team CampusCode type कर रही है…'}};
-let lang=localStorage.getItem('cc-lang')||'en';
-function applyLang(){const d=I18N[lang]||I18N.en;document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(d[k])el.textContent=d[k]});const st=$('studentText');if(st)st.placeholder=d.type;['langSel','langSel2'].forEach(id=>{const s=$(id);if(s)s.value=lang});localStorage.setItem('cc-lang',lang)}
+/* English only - clear any saved language preference */
+try{localStorage.removeItem('cc-lang')}catch(e){}
 /* ---- dark mode (28) ---- */
 function applyDark(){document.body.classList.toggle('dark',localStorage.getItem('cc-dark')!=='0')}
 function toggleDark(){localStorage.setItem('cc-dark',document.body.classList.contains('dark')?'0':'1');applyDark()}
@@ -431,8 +424,6 @@ const FAQ=[ /* (7) */
  [/deadline|last date|when.*end/i,'Round 1 (Idea): 24–26 Dec. Round 2 (PPT): 27–29 Dec. Round 3 (Demo): 30 Dec–1 Jan. Winners: 2 Jan 2027.']];
 let me=null,myMsgs=[],chatClosed=false,blocked=false,adminLastSeen=0,typingTimer=null,offlineReplied=false,unreadCount=0,lastStudentMsgTs=Date.now();
 function studentInit(){
-  applyLang();
-  $('langSel').onchange=e=>{lang=e.target.value;applyLang()};
   $('darkBtnJoin').onclick=toggleDark;
   const saved=localStorage.getItem('cc-student');
   if(saved){try{me=JSON.parse(saved)}catch(e){}}
@@ -455,13 +446,12 @@ function joinStudent(){
 function presenceText(){
   if(chatClosed)return'chat closed';
   if(blocked)return'blocked by support';
-  if(Date.now()-adminLastSeen<45000)return (I18N[lang]||I18N.en).online;
+  if(Date.now()-adminLastSeen<45000)return 'online - replies here';
   if(adminLastSeen)return 'last seen '+time(adminLastSeen)+' • replies here';
   return 'replies here • support will respond soon';
 }
 function enterStudent(){
-  $('join').classList.add('hidden');$('app').classList.remove('hidden');applyLang();
-  $('langSel2').onchange=e=>{lang=e.target.value;applyLang();$('studentStatus').textContent=presenceText()};
+  $('join').classList.add('hidden');$('app').classList.remove('hidden');
   $('darkBtn').onclick=toggleDark;
   myMsgs=JSON.parse(localStorage.getItem('cc-msgs-'+me.id)||'[]');
   if(!myMsgs.length){myMsgs.push({id:uid(),from:'admin',text:`Hey ${me.team} 👋 Welcome to OpenVerse '26 support. Ask your doubt here — Team CampusCode will reply in this chat.`,ts:Date.now()});saveMy()}
@@ -552,7 +542,7 @@ function enterStudent(){
     $('studentStatus').textContent=presenceText();
   },30000);
 }
-function showTyping(){hideTyping();const d=document.createElement('div');d.className='typing';d.id='typingEl';d.textContent=(I18N[lang]||I18N.en).typing;$('msgs').appendChild(d);$('msgs').scrollTop=$('msgs').scrollHeight;clearTimeout(typingTimer);typingTimer=setTimeout(hideTyping,4000)}
+function showTyping(){hideTyping();const d=document.createElement('div');d.className='typing';d.id='typingEl';d.textContent='Team CampusCode is typing...';$('msgs').appendChild(d);$('msgs').scrollTop=$('msgs').scrollHeight;clearTimeout(typingTimer);typingTimer=setTimeout(hideTyping,4000)}
 function hideTyping(){const d=$('typingEl');if(d)d.remove()}
 function closeStudentChat(by){
   if(chatClosed)return;chatClosed=true;hideTyping();
