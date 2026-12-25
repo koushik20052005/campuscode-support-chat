@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CampusCode Support — OpenVerse '26</title>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--lime:#b8f135;--ink:#0b0b0b;--violet:#6c4cf1;--bg:#f7f7f4;--wa:#075e54;--wa2:#128c7e;--bubble:#dcf8c6;--chatbg:#ece5dd}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);height:100dvh;overflow:hidden}
+button{font:inherit;cursor:pointer}
+input,textarea{font:inherit}
+.hidden{display:none!important}
+/* ---------- student join ---------- */
+#join{height:100%;display:flex;align-items:center;justify-content:center;padding:20px;background:
+ radial-gradient(600px 400px at 15% 10%,rgba(184,241,53,.35),transparent 60%),
+ radial-gradient(600px 400px at 85% 90%,rgba(108,76,241,.25),transparent 60%),var(--bg)}
+.card{background:#fff;border:2px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink);max-width:440px;width:100%;padding:34px 30px}
+.logo{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;font-weight:800;letter-spacing:2px;padding:8px 16px;border-radius:999px;font-size:14px}
+.logo i{width:9px;height:9px;border-radius:50%;background:var(--lime);display:block}
+.card h1{font-size:30px;line-height:1.15;margin:20px 0 8px}
+.card h1 span{color:var(--violet)}
+.card p{color:#555;font-size:15px;line-height:1.5;margin-bottom:22px}
+label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#666;display:block;margin:14px 0 6px}
+.field{width:100%;padding:14px 16px;border:2px solid #ddd;border-radius:14px;font-size:16px;outline:none;background:#fff}
+.field:focus{border-color:var(--violet)}
+.joinbtn{width:100%;margin-top:24px;background:var(--ink);color:#fff;border:none;padding:16px;border-radius:999px;font-weight:800;font-size:16px}
+.joinbtn:hover{background:var(--violet)}
+.note{font-size:12px;color:#888;text-align:center;margin-top:14px}
+.err{color:#d92d20;font-size:13px;margin-top:10px;min-height:16px}
+/* ---------- chat shell ---------- */
+#app{height:100%;display:flex;flex-direction:column}
+.topbar{background:var(--wa);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex:none}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--lime);color:var(--ink);font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.topbar .t{font-weight:700;font-size:16px}
+.topbar .s{font-size:12px;opacity:.85}
+.topbar .sp{flex:1}
+.pillbtn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600}
+#msgs{flex:1;overflow-y:auto;padding:18px 14px;background:var(--chatbg);display:flex;flex-direction:column;gap:8px}
+.bubble{max-width:min(78%,560px);padding:9px 12px 7px;border-radius:10px;font-size:15px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.13);white-space:pre-wrap;word-break:break-word}
+.bubble.me{align-self:flex-end;background:var(--bubble);border-top-right-radius:2px}
+.bubble.them{align-self:flex-start;background:#fff;border-top-left-radius:2px}
+.bubble .meta{display:block;text-align:right;font-size:11px;color:#888;margin-top:3px}
+.bubble .who{display:block;font-size:12px;font-weight:700;color:var(--violet);margin-bottom:2px}
+.sys{align-self:center;background:#fdf3c6;color:#5b4a00;font-size:12.5px;padding:7px 14px;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.1);text-align:center;max-width:90%}
+.quick{display:flex;gap:8px;padding:10px 14px;background:var(--chatbg);overflow-x:auto;flex:none}
+.quick button{flex:none;background:#fff;border:1.5px solid var(--wa2);color:var(--wa);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
+.composer{display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#f0f0f0;flex:none;align-items:flex-end}
+.composer textarea{flex:1;border:none;border-radius:24px;padding:13px 18px;font-size:16px;resize:none;max-height:120px;outline:none}
+.send{width:50px;height:50px;border-radius:50%;border:none;background:var(--wa2);color:#fff;font-size:20px;flex:none}
+.send:disabled{opacity:.4}
+/* ---------- admin ---------- */
+#admin{height:100%;display:flex;flex-direction:column}
+#adminBody{flex:1;display:flex;min-height:0}
+#inbox{width:360px;max-width:100%;background:#fff;border-right:1px solid #e3e3e3;display:flex;flex-direction:column;flex:none}
+#search{margin:12px;padding:12px 16px;border:1.5px solid #ddd;border-radius:999px;outline:none;font-size:15px}
+#convs{flex:1;overflow-y:auto}
+.conv{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid #f0f0f0;cursor:pointer;align-items:center}
+.conv:hover{background:#f6f6f6}.conv.active{background:#eef7e0}
+.conv .avatar{background:var(--violet);color:#fff}
+.conv .main{flex:1;min-width:0}
+.conv .name{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv .prev{font-size:13px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv .side{text-align:right;flex:none}
+.conv .time{font-size:11px;color:#999}
+.badge{display:inline-block;background:#25d366;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;line-height:20px;border-radius:999px;text-align:center;padding:0 6px;margin-top:4px}
+#thread{flex:1;display:flex;flex-direction:column;min-width:0}
+#empty{flex:1;display:flex;align-items:center;justify-content:center;color:#888;background:var(--chatbg);text-align:center;padding:30px;font-size:15px;line-height:1.6}
+#adminGate{height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
+@media(max-width:760px){
+ #inbox{width:100%}
+ #thread{display:none}
+ #adminBody.open #inbox{display:none}
+ #adminBody.open #thread{display:flex}
+ #backBtn{display:inline-block!important}
+}
+#backBtn{display:none}
+</style>
+</head>
+<body>
+
+<!-- STUDENT JOIN -->
+<section id="join">
+  <div class="card">
+    <span class="logo">CAMPUSCODE <i></i></span>
+    <h1>OpenVerse '26<br><span>Support Chat</span></h1>
+    <p>Have a doubt about Round 1, submission, or your team? Enter your team name and email, and chat directly with Team CampusCode.</p>
+    <label>Team name</label>
+    <input class="field" id="teamInput" placeholder="e.g. CodeCrafters" autocomplete="off">
+    <label>Email ID</label>
+    <input class="field" id="emailInput" type="email" placeholder="you@example.com" autocomplete="email">
+    <div class="err" id="joinErr"></div>
+    <button class="joinbtn" id="joinBtn">Join Chat →</button>
+    <div class="note">BUILD • COMPETE • SHIP</div>
+  </div>
+</section>
+
+<!-- STUDENT CHAT -->
+<section id="app" class="hidden">
+  <div class="topbar">
+    <div class="avatar">CC</div>
+    <div><div class="t">Team CampusCode</div><div class="s" id="studentStatus">connecting…</div></div>
+    <div class="sp"></div>
+    <button class="pillbtn" id="leaveBtn">Leave</button>
+  </div>
+  <div id="msgs"></div>
+  <div class="quick" id="quick"></div>
+  <div class="composer">
+    <textarea id="studentText" rows="1" placeholder="Type your message"></textarea>
+    <button class="send" id="studentSend">➤</button>
+  </div>
+</section>
+
+<!-- ADMIN GATE -->
+<section id="adminGate" class="hidden">
+  <div class="card">
+    <span class="logo">CAMPUSCODE <i></i></span>
+    <h1>Admin <span>Panel</span></h1>
+    <p>Only Team CampusCode admins can open the support inbox.</p>
+    <label>Admin password</label>
+    <input class="field" id="adminPass" type="password" placeholder="Enter password">
+    <div class="err" id="adminErr"></div>
+    <button class="joinbtn" id="adminLoginBtn">Open Inbox →</button>
+  </div>
+</section>
+
+<!-- ADMIN INBOX -->
+<section id="admin" class="hidden">
+  <div class="topbar">
+    <div class="avatar">CC</div>
+    <div><div class="t">CampusCode Support Inbox</div><div class="s" id="adminStatus">connecting…</div></div>
+    <div class="sp"></div>
+    <button class="pillbtn" id="exportBtn">Export</button>
+  </div>
+  <div id="adminBody">
+    <div id="inbox">
+      <input id="search" placeholder="Search team or email">
+      <div id="convs"></div>
+    </div>
+    <div id="thread">
+      <div class="topbar" style="background:#f0f0f0;color:#111">
+        <button class="pillbtn" id="backBtn" style="background:#fff;color:#111;border-color:#ccc">←</button>
+        <div class="avatar" id="threadAvatar" style="background:var(--violet);color:#fff">?</div>
+        <div style="min-width:0"><div class="t" id="threadName">Select a chat</div><div class="s" id="threadSub" style="color:#666"></div></div>
+        <div class="sp"></div>
+        <button class="pillbtn" id="resolveBtn" style="background:#fff;color:#111;border-color:#ccc">✓ Resolved</button>
+      </div>
+      <div id="empty">Select a student chat from the left.<br>New teams appear here automatically when they join.</div>
+      <div id="adminMsgs" class="hidden" style="flex:1;overflow-y:auto;padding:18px 14px;background:var(--chatbg);display:flex;flex-direction:column;gap:8px"></div>
+      <div class="quick hidden" id="canned"></div>
+      <div class="composer hidden" id="adminComposer">
+        <textarea id="adminText" rows="1" placeholder="Reply as Team CampusCode"></textarea>
+        <button class="send" id="adminSend">➤</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+const NS = 'campuscode-ov26-support-v1';
+const ADMIN_PASS = 'campuscode-admin-2026'; // change before sharing widely
+const $ = id => document.getElementById(id);
+const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const time = ts => new Date(ts).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+function hash(s){let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)}
+let client = null;
+function connect(onMsg, onStatus){
+  client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {clientId:'cc-'+uid(), clean:true, reconnectPeriod:2000});
+  client.on('connect', ()=>onStatus(true));
+  client.on('offline', ()=>onStatus(false));
+  client.on('error', ()=>onStatus(false));
+  client.on('message', (topic, payload)=>{
+    try{ onMsg(topic, JSON.parse(payload.toString())); }catch(e){}
+  });
+  return client;
+}
+function pub(topic, obj, retain=false){ if(client && client.connected) client.publish(topic, JSON.stringify(obj), {qos:1, retain}); }
+
+/* ================= STUDENT ================= */
+const QUICK = ['Round 1 submission doubt','Team members not showing','Adaption Labs pending','Problem statement doubt','Certificate doubt'];
+let me = null, myMsgs = [];
+function studentInit(){
+  const saved = localStorage.getItem('cc-student');
+  if(saved){ try{ me = JSON.parse(saved); }catch(e){} }
+  if(me){ enterStudent(); return; }
+  $('joinBtn').onclick = joinStudent;
+  $('emailInput').addEventListener('keydown', e=>{ if(e.key==='Enter') joinStudent(); });
+}
+function joinStudent(){
+  const team = $('teamInput').value.trim(), email = $('emailInput').value.trim().toLowerCase();
+  if(team.length < 2){ $('joinErr').textContent = 'Please enter your team name.'; return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('joinErr').textContent = 'Please enter a valid email ID.'; return; }
+  me = { id: hash(email+'|'+team.toLowerCase()), team, email };
+  localStorage.setItem('cc-student', JSON.stringify(me));
+  enterStudent();
+}
+function enterStudent(){
+  $('join').classList.add('hidden'); $('app').classList.remove('hidden');
+  myMsgs = JSON.parse(localStorage.getItem('cc-msgs-'+me.id) || '[]');
+  if(!myMsgs.length){
+    myMsgs.push({id:uid(), from:'admin', text:`Hey ${me.team} 👋 Welcome to OpenVerse '26 support. Ask your doubt here — Team CampusCode will reply in this chat.`, ts:Date.now()});
+    saveMy();
+  }
+  renderStudent();
+  $('quick').innerHTML = QUICK.map(q=>`<button>${esc(q)}</button>`).join('');
+  [...$('quick').children].forEach(b=>b.onclick=()=>sendStudent(b.textContent));
+  connect((topic,msg)=>{
+    if(topic === `${NS}/chat/${me.id}` && msg.from === 'admin' && !myMsgs.find(m=>m.id===msg.id)){
+      myMsgs.push(msg); saveMy(); renderStudent();
+    }
+  }, online=>{
+    $('studentStatus').textContent = online ? 'online • replies here' : 'connecting…';
+    if(online){
+      client.subscribe(`${NS}/chat/${me.id}`, {qos:1});
+      pub(`${NS}/join/${me.id}`, {...me, ts:Date.now()}, true);
+    }
+  });
+  $('studentSend').onclick = ()=>{ const t=$('studentText').value.trim(); if(t){ sendStudent(t); $('studentText').value=''; } };
+  $('studentText').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); $('studentSend').click(); } });
+  $('leaveBtn').onclick = ()=>{ localStorage.removeItem('cc-student'); location.reload(); };
+}
+function sendStudent(text){
+  const msg = {id:uid(), from:'student', team:me.team, email:me.email, text, ts:Date.now()};
+  myMsgs.push(msg); saveMy(); renderStudent();
+  pub(`${NS}/chat/${me.id}`, msg);
+  pub(`${NS}/join/${me.id}`, {...me, ts:Date.now()}, true);
+}
+function saveMy(){ localStorage.setItem('cc-msgs-'+me.id, JSON.stringify(myMsgs.slice(-200))); }
+function renderStudent(){
+  $('msgs').innerHTML = `<div class="sys">🔒 This chat is only between your team and Team CampusCode.</div>` +
+    myMsgs.map(m=>`<div class="bubble ${m.from==='student'?'me':'them'}">${m.from==='admin'?'<span class="who">Team CampusCode</span>':''}${esc(m.text)}<span class="meta">${time(m.ts)}${m.from==='student'?' ✓✓':''}</span></div>`).join('');
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
+
+/* ================= ADMIN ================= */
+const CANNED = [
+  'Hey 👋 Team CampusCode here. Tell us your doubt in detail, we will help you.',
+  'Problem statement should be submitted only on CampusCode (campuscode.co.in), not on Unstop.',
+  'Leader + every teammate must complete Adaption Labs registration individually. If one teammate is pending, submit will stay blocked.',
+  'Please check: profile complete, My Events shows OpenVerse \'26, and My Team shows all members. Then try submit again.',
+  'Done ✅ Anything else?',
+  'Thanks for reaching out 🙏 All the best for OpenVerse \'26!'
+];
+let convs = {}, activeId = null;
+function adminInit(){
+  if(sessionStorage.getItem('cc-admin') === '1'){ enterAdmin(); return; }
+  $('join').classList.add('hidden'); $('adminGate').classList.remove('hidden');
+  const tryLogin = ()=>{
+    if($('adminPass').value === ADMIN_PASS){ sessionStorage.setItem('cc-admin','1'); enterAdmin(); }
+    else $('adminErr').textContent = 'Wrong password.';
+  };
+  $('adminLoginBtn').onclick = tryLogin;
+  $('adminPass').addEventListener('keydown', e=>{ if(e.key==='Enter') tryLogin(); });
+}
+function enterAdmin(){
+  $('adminGate').classList.add('hidden'); $('join').classList.add('hidden'); $('admin').classList.remove('hidden');
+  convs = JSON.parse(localStorage.getItem('cc-admin-convs') || '{}');
+  renderConvs();
+  $('canned').innerHTML = CANNED.map((c,i)=>`<button data-i="${i}">${esc(c.slice(0,42))}…</button>`).join('');
+  [...$('canned').children].forEach(b=>b.onclick=()=>sendAdmin(CANNED[+b.dataset.i]));
+  connect((topic,msg)=>{
+    if(topic.startsWith(`${NS}/join/`)){
+      const c = convs[msg.id] || {id:msg.id, msgs:[], unread:0};
+      c.team = msg.team; c.email = msg.email; c.lastTs = Math.max(c.lastTs||0, msg.ts||0);
+      convs[msg.id] = c; saveConvs(); renderConvs();
+    }
+    if(topic.startsWith(`${NS}/chat/`)){
+      const id = topic.split('/').pop();
+      const c = convs[id] || {id, team:msg.team||'Team', email:msg.email||'', msgs:[], unread:0};
+      if(msg.team) c.team = msg.team; if(msg.email) c.email = msg.email;
+      if(!c.msgs.find(m=>m.id===msg.id)){
+        c.msgs.push(msg); c.lastTs = msg.ts;
+        if(msg.from==='student' && activeId !== id) c.unread = (c.unread||0)+1;
+        convs[id] = c; saveConvs(); renderConvs(); if(activeId===id) renderThread();
+        if(msg.from==='student' && Notification && Notification.permission==='granted' && document.hidden)
+          new Notification('CampusCode support: '+(c.team||''), {body:msg.text});
+      }
+    }
+  }, online=>{
+    $('adminStatus').textContent = online ? 'online • live inbox' : 'connecting…';
+    if(online){ client.subscribe(`${NS}/join/+`, {qos:1}); client.subscribe(`${NS}/chat/+`, {qos:1}); }
+  });
+  if(window.Notification && Notification.permission === 'default') Notification.requestPermission();
+  $('search').oninput = renderConvs;
+  $('adminSend').onclick = ()=>{ const t=$('adminText').value.trim(); if(t){ sendAdmin(t); $('adminText').value=''; } };
+  $('adminText').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); $('adminSend').click(); } });
+  $('backBtn').onclick = ()=>{ $('adminBody').classList.remove('open'); activeId=null; renderConvs(); };
+  $('resolveBtn').onclick = ()=>{
+    if(!activeId) return;
+    sendAdmin('Your doubt is marked resolved ✅ If anything else comes up, message here anytime. All the best! 🚀');
+    convs[activeId].resolved = true; saveConvs(); renderConvs();
+  };
+  $('exportBtn').onclick = ()=>{
+    const rows = [['team','email','from','message','time']];
+    Object.values(convs).forEach(c=>c.msgs.forEach(m=>rows.push([c.team,c.email,m.from,'"'+String(m.text).replace(/"/g,'""')+'"',new Date(m.ts).toISOString()])));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')], {type:'text/csv'}));
+    a.download = 'campuscode-support-chats.csv'; a.click();
+  };
+}
+function saveConvs(){ localStorage.setItem('cc-admin-convs', JSON.stringify(convs)); }
+function renderConvs(){
+  const q = ($('search').value||'').toLowerCase();
+  const list = Object.values(convs)
+    .filter(c=>!q || (c.team+' '+c.email).toLowerCase().includes(q))
+    .sort((a,b)=>(b.lastTs||0)-(a.lastTs||0));
+  $('convs').innerHTML = list.length ? list.map(c=>{
+    const last = c.msgs[c.msgs.length-1];
+    return `<div class="conv ${c.id===activeId?'active':''}" data-id="${c.id}">
+      <div class="avatar">${esc((c.team||'?').slice(0,2).toUpperCase())}</div>
+      <div class="main"><div class="name">${esc(c.team||'Team')}${c.resolved?' ✓':''}</div>
+      <div class="prev">${last?esc((last.from==='admin'?'You: ':'')+last.text):esc(c.email||'joined')}</div></div>
+      <div class="side"><div class="time">${c.lastTs?time(c.lastTs):''}</div>${c.unread?`<span class="badge">${c.unread}</span>`:''}</div>
+    </div>`;
+  }).join('') : '<div style="padding:28px;text-align:center;color:#888">No chats yet.<br>Share the student link in the group.</div>';
+  [...$('convs').children].forEach(el=>{ if(el.dataset.id) el.onclick=()=>openConv(el.dataset.id); });
+}
+function openConv(id){
+  activeId = id;
+  if(convs[id]){ convs[id].unread = 0; saveConvs(); }
+  $('adminBody').classList.add('open');
+  renderConvs(); renderThread();
+}
+function renderThread(){
+  const c = convs[activeId]; if(!c) return;
+  $('empty').classList.add('hidden');
+  $('adminMsgs').classList.remove('hidden'); $('canned').classList.remove('hidden'); $('adminComposer').classList.remove('hidden');
+  $('threadName').textContent = c.team || 'Team';
+  $('threadSub').textContent = c.email || '';
+  $('threadAvatar').textContent = (c.team||'?').slice(0,2).toUpperCase();
+  $('adminMsgs').innerHTML = c.msgs.map(m=>`<div class="bubble ${m.from==='admin'?'me':'them'}">${esc(m.text)}<span class="meta">${time(m.ts)}${m.from==='admin'?' ✓✓':''}</span></div>`).join('');
+  $('adminMsgs').scrollTop = $('adminMsgs').scrollHeight;
+}
+function sendAdmin(text){
+  if(!activeId) return;
+  const msg = {id:uid(), from:'admin', text, ts:Date.now()};
+  convs[activeId].msgs.push(msg); convs[activeId].lastTs = msg.ts; convs[activeId].resolved = false;
+  saveConvs(); renderConvs(); renderThread();
+  pub(`${NS}/chat/${activeId}`, msg);
+}
+
+if(location.hash === '#admin') adminInit(); else studentInit();
+</script>
+</body>
+</html>
