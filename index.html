@@ -4,77 +4,91 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CampusCode Support — OpenVerse '26</title>
+<meta name="theme-color" content="#075e54">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--lime:#b8f135;--ink:#0b0b0b;--violet:#6c4cf1;--bg:#f7f7f4;--wa:#075e54;--wa2:#128c7e;--bubble:#dcf8c6;--chatbg:#ece5dd}
+:root{--lime:#b8f135;--ink:#0b0b0b;--violet:#6c4cf1;--bg:#f7f7f4;--wa:#075e54;--wa2:#128c7e;--bubble:#dcf8c6;--chatbg:#ece5dd;--card:#fff;--mut:#666;--line:#e3e3e3;--comp:#f0f0f0}
+body.dark{--bg:#111117;--ink:#f2f2f2;--chatbg:#0b141a;--bubble:#005c4b;--card:#1f2c34;--mut:#aebac1;--line:#2a3942;--comp:#1f2c34}
 body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);height:100dvh;overflow:hidden}
-button{font:inherit;cursor:pointer}
-input,textarea{font:inherit}
+button{font:inherit;cursor:pointer}input,textarea,select{font:inherit}
 .hidden{display:none!important}
-/* ---------- student join ---------- */
-#join{height:100%;display:flex;align-items:center;justify-content:center;padding:20px;background:
- radial-gradient(600px 400px at 15% 10%,rgba(184,241,53,.35),transparent 60%),
- radial-gradient(600px 400px at 85% 90%,rgba(108,76,241,.25),transparent 60%),var(--bg)}
-.card{background:#fff;border:2px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink);max-width:440px;width:100%;padding:34px 30px}
-.logo{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;font-weight:800;letter-spacing:2px;padding:8px 16px;border-radius:999px;font-size:14px}
+#join,#adminGate{height:100%;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(600px 400px at 15% 10%,rgba(184,241,53,.35),transparent 60%),radial-gradient(600px 400px at 85% 90%,rgba(108,76,241,.25),transparent 60%),var(--bg);overflow-y:auto}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink);max-width:440px;width:100%;padding:30px}
+body.dark .card{border-color:#000;box-shadow:8px 8px 0 #000}
+.logo{display:inline-flex;align-items:center;gap:8px;background:#0b0b0b;color:#fff;font-weight:800;letter-spacing:2px;padding:8px 16px;border-radius:999px;font-size:14px}
 .logo i{width:9px;height:9px;border-radius:50%;background:var(--lime);display:block}
-.card h1{font-size:30px;line-height:1.15;margin:20px 0 8px}
-.card h1 span{color:var(--violet)}
-.card p{color:#555;font-size:15px;line-height:1.5;margin-bottom:22px}
-label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#666;display:block;margin:14px 0 6px}
-.field{width:100%;padding:14px 16px;border:2px solid #ddd;border-radius:14px;font-size:16px;outline:none;background:#fff}
+.card h1{font-size:30px;line-height:1.15;margin:20px 0 8px}.card h1 span{color:var(--violet)}
+.card p{color:var(--mut);font-size:15px;line-height:1.5;margin-bottom:18px}
+label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--mut);display:block;margin:14px 0 6px}
+.field{width:100%;padding:14px 16px;border:2px solid var(--line);border-radius:14px;font-size:16px;outline:none;background:var(--card);color:var(--ink)}
 .field:focus{border-color:var(--violet)}
-.joinbtn{width:100%;margin-top:24px;background:var(--ink);color:#fff;border:none;padding:16px;border-radius:999px;font-weight:800;font-size:16px}
+.joinbtn{width:100%;margin-top:22px;background:#0b0b0b;color:#fff;border:none;padding:16px;border-radius:999px;font-weight:800;font-size:16px}
 .joinbtn:hover{background:var(--violet)}
-.note{font-size:12px;color:#888;text-align:center;margin-top:14px}
+.note{font-size:12px;color:var(--mut);text-align:center;margin-top:14px}
 .err{color:#d92d20;font-size:13px;margin-top:10px;min-height:16px}
-/* ---------- chat shell ---------- */
-#app{height:100%;display:flex;flex-direction:column}
-.topbar{background:var(--wa);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex:none}
-.avatar{width:42px;height:42px;border-radius:50%;background:var(--lime);color:var(--ink);font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
-.topbar .t{font-weight:700;font-size:16px}
-.topbar .s{font-size:12px;opacity:.85}
+.row{display:flex;gap:8px;align-items:center}.row .sp{flex:1}
+.iconbtn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600}
+select.iconbtn{background:rgba(255,255,255,.15)}
+#app,#admin{height:100%;display:flex;flex-direction:column}
+.topbar{background:var(--wa);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;flex:none;flex-wrap:wrap}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--lime);color:#0b0b0b;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.topbar .t{font-weight:700;font-size:16px}.topbar .s{font-size:12px;opacity:.9}
 .topbar .sp{flex:1}
-.pillbtn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600}
-#msgs{flex:1;overflow-y:auto;padding:18px 14px;background:var(--chatbg);display:flex;flex-direction:column;gap:8px}
-.bubble{max-width:min(78%,560px);padding:9px 12px 7px;border-radius:10px;font-size:15px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.13);white-space:pre-wrap;word-break:break-word}
+#msgs,#adminMsgs{flex:1;overflow-y:auto;padding:18px 14px;background:var(--chatbg);display:flex;flex-direction:column;gap:8px}
+.bubble{max-width:min(78%,560px);padding:9px 12px 7px;border-radius:10px;font-size:15px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.13);white-space:pre-wrap;word-break:break-word;background:#fff;color:#111}
+body.dark .bubble{background:#1f2c34;color:#e9edef}
 .bubble.me{align-self:flex-end;background:var(--bubble);border-top-right-radius:2px}
-.bubble.them{align-self:flex-start;background:#fff;border-top-left-radius:2px}
+body.dark .bubble.me{background:#005c4b}
+.bubble.them{align-self:flex-start;border-top-left-radius:2px}
+.bubble.bot{align-self:flex-start;background:#f3e8ff;border-left:4px solid var(--violet)}
+body.dark .bubble.bot{background:#2a1f4d}
 .bubble .meta{display:block;text-align:right;font-size:11px;color:#888;margin-top:3px}
-.bubble img,.bubble video{max-width:100%;border-radius:8px;display:block;margin-bottom:4px}.bubble .who{display:block;font-size:12px;font-weight:700;color:var(--violet);margin-bottom:2px}
-.sys{align-self:center;background:#fdf3c6;color:#5b4a00;font-size:12.5px;padding:7px 14px;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.1);text-align:center;max-width:90%}
+.bubble img,.bubble video{max-width:100%;border-radius:8px;display:block;margin-bottom:4px}
+.bubble audio{width:230px;max-width:100%}
+.bubble .who{display:block;font-size:12px;font-weight:700;color:var(--violet);margin-bottom:2px}
+.filebox{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.06);padding:10px;border-radius:8px}
+.filebox a{color:var(--wa2);font-weight:700;text-decoration:none;word-break:break-all}
+.sys{align-self:center;background:#fdf3c6;color:#5b4a00;font-size:12.5px;padding:7px 14px;border-radius:8px;box-shadow:0 1px 1px rgba(0,0,0,.1);text-align:center;max-width:92%}
+.announce{align-self:center;background:#e9d5ff;color:#4c1d95;font-size:13px;padding:10px 16px;border-radius:10px;text-align:center;max-width:92%;font-weight:600}
+.typing{align-self:flex-start;background:#fff;color:#555;font-size:13px;padding:8px 14px;border-radius:10px;font-style:italic}
+body.dark .typing{background:#1f2c34;color:#aebac1}
 .quick{display:flex;gap:8px;padding:10px 14px;background:var(--chatbg);overflow-x:auto;flex:none}
-.quick button{flex:none;background:#fff;border:1.5px solid var(--wa2);color:var(--wa);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
-.composer{display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#f0f0f0;flex:none;align-items:flex-end}
-.composer textarea{flex:1;border:none;border-radius:24px;padding:13px 18px;font-size:16px;resize:none;max-height:120px;outline:none}
-.send{width:50px;height:50px;border-radius:50%;border:none;background:var(--wa2);color:#fff;font-size:20px;flex:none}
-.send:disabled{opacity:.4}
-/* ---------- admin ---------- */
-#admin{height:100%;display:flex;flex-direction:column}
+.quick button{flex:none;background:var(--card);border:1.5px solid var(--wa2);color:var(--wa2);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
+.composer{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--comp);flex:none;align-items:flex-end}
+.composer textarea{flex:1;border:none;border-radius:24px;padding:13px 18px;font-size:16px;resize:none;max-height:120px;outline:none;background:var(--card);color:var(--ink);min-width:0}
+.send{width:48px;height:48px;border-radius:50%;border:none;background:var(--wa2);color:#fff;font-size:19px;flex:none}
+.send.alt{background:var(--card);color:var(--wa2);border:1.5px solid var(--line)}
+.send.rec{background:#d92d20;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
 #adminBody{flex:1;display:flex;min-height:0}
-#inbox{width:360px;max-width:100%;background:#fff;border-right:1px solid #e3e3e3;display:flex;flex-direction:column;flex:none}
-#search{margin:12px;padding:12px 16px;border:1.5px solid #ddd;border-radius:999px;outline:none;font-size:15px}
+#inbox{width:360px;max-width:100%;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;flex:none}
+#search{margin:12px;padding:12px 16px;border:1.5px solid var(--line);border-radius:999px;outline:none;font-size:15px;background:var(--card);color:var(--ink)}
 #convs{flex:1;overflow-y:auto}
-.conv{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid #f0f0f0;cursor:pointer;align-items:center}
-.conv:hover{background:#f6f6f6}.conv.active{background:#eef7e0}
+.conv{display:flex;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
+.conv:hover{background:rgba(127,127,127,.08)}.conv.active{background:rgba(184,241,53,.25)}
 .conv .avatar{background:var(--violet);color:#fff}
 .conv .main{flex:1;min-width:0}
 .conv .name{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.conv .prev{font-size:13px;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.conv .side{text-align:right;flex:none}
-.conv .time{font-size:11px;color:#999}
+.conv .prev{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv .side{text-align:right;flex:none}.conv .time{font-size:11px;color:var(--mut)}
 .badge{display:inline-block;background:#25d366;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;line-height:20px;border-radius:999px;text-align:center;padding:0 6px;margin-top:4px}
+.sla{display:inline-block;background:#f59e0b;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;margin-top:4px}
+.sla.hot{background:#d92d20}
+.tag{display:inline-block;background:#e9d5ff;color:#5b21b6;font-size:10px;font-weight:700;border-radius:999px;padding:2px 7px;margin-left:5px}
 #thread{flex:1;display:flex;flex-direction:column;min-width:0}
-#empty{flex:1;display:flex;align-items:center;justify-content:center;color:#888;background:var(--chatbg);text-align:center;padding:30px;font-size:15px;line-height:1.6}
-#adminGate{height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
-@media(max-width:760px){
- #inbox{width:100%}
- #thread{display:none}
- #adminBody.open #inbox{display:none}
- #adminBody.open #thread{display:flex}
- #backBtn{display:inline-block!important}
-}
+#empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--mut);background:var(--chatbg);text-align:center;padding:30px;font-size:15px;line-height:1.6}
+#infoPanel{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;font-size:13.5px;line-height:1.7}
+#infoPanel select,#infoPanel input{padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin:2px 4px 2px 0}
+.smallbtn{background:var(--card);border:1.5px solid var(--line);color:var(--ink);padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal .box{background:var(--card);color:var(--ink);border-radius:20px;max-width:560px;width:100%;max-height:88dvh;overflow-y:auto;padding:24px}
+.modal h2{margin-bottom:12px}.modal table{width:100%;border-collapse:collapse;font-size:14px}
+.modal td{padding:8px 6px;border-bottom:1px solid var(--line)}
+.stars{font-size:34px;letter-spacing:6px;cursor:pointer}.stars span{opacity:.3}.stars span.on{opacity:1}
+@media(max-width:760px){#inbox{width:100%}#thread{display:none}#adminBody.open #inbox{display:none}#adminBody.open #thread{display:flex}#backBtn{display:inline-block!important}.bubble{max-width:86%}}
 #backBtn{display:none}
 </style>
 </head>
@@ -83,15 +97,17 @@ label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase
 <!-- STUDENT JOIN -->
 <section id="join">
   <div class="card">
-    <span class="logo">CAMPUSCODE <i></i></span>
-    <h1>OpenVerse '26<br><span>Support Chat</span></h1>
-    <p>Have a doubt about Round 1, submission, or your team? Enter your team name and email, and chat directly with Team CampusCode.</p>
-    <label>Team name</label>
+    <div class="row"><span class="logo">CAMPUSCODE <i></i></span><span class="sp"></span>
+      <select id="langSel" class="field" style="width:auto;padding:8px"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select>
+      <button class="smallbtn" id="darkBtnJoin">🌙</button></div>
+    <h1>OpenVerse '26<br><span data-i18n="support">Support Chat</span></h1>
+    <p data-i18n="joinDesc">Have a doubt about Round 1, submission, or your team? Enter your team name and email, and chat directly with Team CampusCode.</p>
+    <label data-i18n="team">Team name</label>
     <input class="field" id="teamInput" placeholder="e.g. CodeCrafters" autocomplete="off">
-    <label>Email ID</label>
+    <label data-i18n="email">Email ID</label>
     <input class="field" id="emailInput" type="email" placeholder="you@example.com" autocomplete="email">
     <div class="err" id="joinErr"></div>
-    <button class="joinbtn" id="joinBtn">Join Chat →</button>
+    <button class="joinbtn" id="joinBtn" data-i18n="join">Join Chat →</button>
     <div class="note">BUILD • COMPETE • SHIP</div>
   </div>
 </section>
@@ -102,12 +118,27 @@ label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase
     <div class="avatar">CC</div>
     <div><div class="t">Team CampusCode</div><div class="s" id="studentStatus">connecting…</div></div>
     <div class="sp"></div>
-    <button class="pillbtn" id="endBtn">End Chat</button>
+    <select id="langSel2" class="iconbtn"><option value="en">EN</option><option value="te">తె</option><option value="hi">हि</option></select>
+    <button class="iconbtn" id="darkBtn">🌙</button>
+    <button class="iconbtn" id="downloadBtn" title="Download chat history">⬇</button>
+    <button class="iconbtn" id="reportBtn" title="Report issue">⚠</button>
+    <button class="iconbtn" id="endBtn" data-i18n="end">End Chat</button>
   </div>
   <div id="msgs"></div>
+  <div id="closedBar" class="hidden" style="padding:18px;background:var(--card);text-align:center;border-top:1px solid var(--line)">
+    <div style="font-weight:800;margin-bottom:6px">🔒 <span data-i18n="closed">This chat is closed</span></div>
+    <div style="color:var(--mut);font-size:14px;margin-bottom:10px" data-i18n="closedDesc">Chat data is deleted within a few minutes. Start a new chat if you need help again.</div>
+    <div id="rateBox"><div style="font-size:14px;font-weight:700" data-i18n="rate">Rate your support experience</div>
+      <div class="stars" id="stars"><span data-v="1">⭐</span><span data-v="2">⭐</span><span data-v="3">⭐</span><span data-v="4">⭐</span><span data-v="5">⭐</span></div>
+      <div id="rateThanks" style="color:var(--wa2);font-weight:700"></div></div>
+    <button class="joinbtn" id="newChatBtn" style="max-width:320px;margin:12px auto 0" data-i18n="newChat">Start New Chat</button>
+  </div>
   <div class="quick" id="quick"></div>
-  <div class="composer">
-    <button class="send" id="studentAttach" style="background:#fff;color:#075e54;border:1.5px solid #ccc" title="Send image/video">📎</button><input type="file" id="studentFile" accept="image/*,video/*" class="hidden"><textarea id="studentText" rows="1" placeholder="Type your message"></textarea>
+  <div class="composer" id="studentComposer">
+    <button class="send alt" id="studentAttach" title="Image / video / PDF / file (max 2 MB files)">📎</button>
+    <input type="file" id="studentFile" accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip" class="hidden">
+    <button class="send alt" id="studentMic" title="Voice note (max 60s)">🎤</button>
+    <textarea id="studentText" rows="1" placeholder="Type your message"></textarea>
     <button class="send" id="studentSend">➤</button>
   </div>
 </section>
@@ -118,8 +149,10 @@ label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase
     <span class="logo">CAMPUSCODE <i></i></span>
     <h1>Admin <span>Panel</span></h1>
     <p>Only Team CampusCode admins can open the support inbox.</p>
+    <label>Admin name</label>
+    <input class="field" id="adminName" placeholder="e.g. Koushik" autocomplete="off">
     <label>Admin password</label>
-    <input class="field" id="adminPass" type="password" placeholder="Enter password">
+    <input class="field" id="adminPass" type="password">
     <div class="err" id="adminErr"></div>
     <button class="joinbtn" id="adminLoginBtn">Open Inbox →</button>
   </div>
@@ -131,324 +164,624 @@ label{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase
     <div class="avatar">CC</div>
     <div><div class="t">CampusCode Support Inbox</div><div class="s" id="adminStatus">connecting…</div></div>
     <div class="sp"></div>
-    <button class="pillbtn" id="exportBtn">Export</button>
+    <button class="iconbtn" id="darkBtnA">🌙</button>
+    <button class="iconbtn" id="broadcastBtn">📢 Broadcast</button>
+    <button class="iconbtn" id="statsBtn">📊 Stats</button>
+    <button class="iconbtn" id="logBtn">🧾 Log</button>
+    <button class="iconbtn" id="exportBtn">Export</button>
   </div>
   <div id="adminBody">
     <div id="inbox">
-      <input id="search" placeholder="Search team or email">
+      <input id="search" placeholder="Search team, email or tag">
       <div id="convs"></div>
     </div>
     <div id="thread">
-      <div class="topbar" style="background:#f0f0f0;color:#111">
-        <button class="pillbtn" id="backBtn" style="background:#fff;color:#111;border-color:#ccc">←</button>
+      <div class="topbar" style="background:var(--comp);color:var(--ink)">
+        <button class="iconbtn" id="backBtn" style="background:var(--card);color:var(--ink);border-color:var(--line)">←</button>
         <div class="avatar" id="threadAvatar" style="background:var(--violet);color:#fff">?</div>
-        <div style="min-width:0"><div class="t" id="threadName">Select a chat</div><div class="s" id="threadSub" style="color:#666"></div></div>
+        <div style="min-width:0"><div class="t" id="threadName">Select a chat</div><div class="s" id="threadSub" style="color:var(--mut)"></div></div>
         <div class="sp"></div>
-        <button class="pillbtn" id="resolveBtn" style="background:#fff;color:#111;border-color:#ccc">✓ Resolved</button>
+        <button class="smallbtn hidden" id="infoBtn">ℹ Info</button>
+        <button class="smallbtn hidden" id="blockBtn">🚫 Block</button>
+        <button class="smallbtn hidden" id="resolveBtn">✓ Resolved</button>
       </div>
+      <div id="infoPanel" class="hidden"></div>
       <div id="empty">Select a student chat from the left.<br>New teams appear here automatically when they join.</div>
-      <div id="adminMsgs" class="hidden" style="flex:1;overflow-y:auto;padding:18px 14px;background:var(--chatbg);display:flex;flex-direction:column;gap:8px"></div>
+      <div id="adminMsgs" class="hidden"></div>
       <div class="quick hidden" id="canned"></div>
       <div class="composer hidden" id="adminComposer">
-        <button class="send" id="adminAttach" style="background:#fff;color:#075e54;border:1.5px solid #ccc" title="Send image/video">📎</button><input type="file" id="adminFile" accept="image/*,video/*" class="hidden"><textarea id="adminText" rows="1" placeholder="Reply as Team CampusCode"></textarea>
+        <button class="send alt" id="adminAttach" title="Image / video / PDF / file">📎</button>
+        <input type="file" id="adminFile" accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip" class="hidden">
+        <button class="send alt" id="adminMic" title="Voice note">🎤</button>
+        <textarea id="adminText" rows="1" placeholder="Reply as Team CampusCode"></textarea>
         <button class="send" id="adminSend">➤</button>
       </div>
     </div>
   </div>
 </section>
 
+<div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
+
 <script>
-const NS = 'campuscode-ov26-support-v1';
-const ADMIN_PASS = 'KOUSHIKTHATIPELLI2005CAMPUSCODE';
-const $ = id => document.getElementById(id);
-const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const time = ts => new Date(ts).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+const NS='campuscode-ov26-support-v1';
+const ADMIN_HASH='4d66366f89808486ff3d796f043c0ba843a89ae672be825f875203bd31b1a93a';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const time=ts=>new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 function hash(s){let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)}
-let client = null;
-function connect(onMsg, onStatus){
-  client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {clientId:'cc-'+uid(), clean:true, reconnectPeriod:2000});
-  client.on('connect', ()=>onStatus(true));
-  client.on('offline', ()=>onStatus(false));
-  client.on('error', ()=>onStatus(false));
-  client.on('message', (topic, payload)=>{
-    try{ onMsg(topic, JSON.parse(payload.toString())); }catch(e){}
-  });
+async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+/* ---- i18n (10) ---- */
+const I18N={
+ en:{support:'Support Chat',joinDesc:'Have a doubt about Round 1, submission, or your team? Enter your team name and email, and chat directly with Team CampusCode.',team:'Team name',email:'Email ID',join:'Join Chat →',end:'End Chat',closed:'This chat is closed',closedDesc:'Chat data is deleted within a few minutes. Start a new chat if you need help again.',rate:'Rate your support experience',newChat:'Start New Chat',type:'Type your message',online:'online • replies here',typing:'Team CampusCode is typing…'},
+ te:{support:'సపోర్ట్ చాట్',joinDesc:'Round 1, submission లేదా మీ team గురించి doubt ఉందా? Team name, email ఇచ్చి Team CampusCode తో direct గా chat చేయండి.',team:'Team పేరు',email:'Email ID',join:'Chat లో చేరండి →',end:'Chat ముగించండి',closed:'ఈ chat మూసివేయబడింది',closedDesc:'Chat data కొన్ని నిమిషాల్లో delete అవుతుంది. మళ్లీ help కావాలంటే కొత్త chat ప్రారంభించండి.',rate:'Support experience ని rate చేయండి',newChat:'కొత్త Chat ప్రారంభించండి',type:'మీ message రాయండి',online:'online • ఇక్కడే reply వస్తుంది',typing:'Team CampusCode type చేస్తోంది…'},
+ hi:{support:'सपोर्ट चैट',joinDesc:'Round 1, submission या आपकी team के बारे में doubt है? Team name और email डालकर Team CampusCode से सीधे chat करें।',team:'Team का नाम',email:'Email ID',join:'Chat में जुड़ें →',end:'Chat समाप्त करें',closed:'यह chat बंद हो गई है',closedDesc:'Chat data कुछ मिनटों में delete हो जाएगा। फिर help चाहिए तो नई chat शुरू करें।',rate:'Support experience को rate करें',newChat:'नई Chat शुरू करें',type:'अपना message लिखें',online:'online • यहीं reply मिलेगा',typing:'Team CampusCode type कर रही है…'}};
+let lang=localStorage.getItem('cc-lang')||'en';
+function applyLang(){const d=I18N[lang]||I18N.en;document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(d[k])el.textContent=d[k]});const st=$('studentText');if(st)st.placeholder=d.type;['langSel','langSel2'].forEach(id=>{const s=$(id);if(s)s.value=lang});localStorage.setItem('cc-lang',lang)}
+/* ---- dark mode (28) ---- */
+function applyDark(){document.body.classList.toggle('dark',localStorage.getItem('cc-dark')==='1')}
+function toggleDark(){localStorage.setItem('cc-dark',document.body.classList.contains('dark')?'0':'1');applyDark()}
+applyDark();
+/* ---- sound + notifications (9,26) ---- */
+let audioCtx=null;
+function beep(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=880;g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.35);o.start();o.stop(audioCtx.currentTime+.35)}catch(e){}}
+function notify(title,body){if(window.Notification&&Notification.permission==='granted'&&document.hidden){try{new Notification(title,{body})}catch(e){}}}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+/* ---- spam filter (22) ---- */
+const BAD=['fuck','shit','bitch','bastard','asshole','madarchod','bhenchod','randi','lanja','puka','dengu'];
+function cleanText(t){let out=t;BAD.forEach(w=>{out=out.replace(new RegExp(w,'gi'),'*'.repeat(w.length))});return out}
+let sendTimes=[];
+function rateOk(){const now=Date.now();sendTimes=sendTimes.filter(t=>now-t<60000);if(sendTimes.length>=20)return false;sendTimes.push(now);return true}
+/* ---- MQTT ---- */
+let client=null;
+function connect(onMsg,onStatus){
+  client=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'cc-'+uid(),clean:true,reconnectPeriod:2000});
+  client.on('connect',()=>onStatus(true));client.on('offline',()=>onStatus(false));client.on('error',()=>onStatus(false));
+  client.on('message',(topic,payload)=>{try{onMsg(topic,JSON.parse(payload.toString()))}catch(e){}});
   return client;
 }
-function pub(topic, obj, retain=false){ if(client && client.connected) client.publish(topic, JSON.stringify(obj), {qos:1, retain}); }
-
-
-/* ---- ephemeral media: no database, chunks over MQTT, auto-delete ---- */
-const MEDIA_TTL = 5*60*1000;
-let lastActivity = Date.now(), chunks = {};
-function touch(){ lastActivity = Date.now(); }
+function pub(topic,obj,retain=false){if(client&&client.connected)client.publish(topic,JSON.stringify(obj),{qos:1,retain})}
+/* ---- media: chunked, capped, ephemeral (3,4,5) ---- */
+const MEDIA_TTL=5*60*1000,FILE_MAX=2*1024*1024,VIDEO_MAX=8*1024*1024,VOICE_MAX=1500*1024;
+let lastActivity=Date.now(),chunks={};
+function touch(){lastActivity=Date.now()}
 function mediaHTML(m){
-  if(m.deleted) return '<i style="color:#888">🗑 Media deleted (storage cleanup)</i>';
-  if(m.kind==='image') return `<img src="${m.data}" alt="image">`;
-  if(m.kind==='video') return `<video src="${m.data}" controls playsinline></video>`;
+  if(m.deleted)return '<i style="color:#888">🗑 Media deleted (storage cleanup)</i>';
+  if(m.kind==='image')return `<img src="${m.data}" alt="image">`;
+  if(m.kind==='video')return `<video src="${m.data}" controls playsinline></video>`;
+  if(m.kind==='audio')return `<audio src="${m.data}" controls></audio><div style="font-size:12px;color:#888">🎤 Voice note</div>`;
+  if(m.kind==='file')return `<div class="filebox">📄<a href="${m.data}" download="${esc(m.name||'file')}">${esc(m.name||'Download file')}</a></div>`;
   return esc(m.text||'');
 }
-async function fileToDataURL(file){
+async function fileToData(file){
   if(file.type.startsWith('image/')){
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1280/Math.max(bmp.width,bmp.height));
-    const cv = document.createElement('canvas'); cv.width=bmp.width*scale; cv.height=bmp.height*scale;
+    const bmp=await createImageBitmap(file);const scale=Math.min(1,1280/Math.max(bmp.width,bmp.height));
+    const cv=document.createElement('canvas');cv.width=bmp.width*scale;cv.height=bmp.height*scale;
     cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
-    return cv.toDataURL('image/jpeg',0.82);
+    return{kind:'image',data:cv.toDataURL('image/jpeg',0.82)};
   }
-  if(file.size > 8*1024*1024) throw new Error('Video too big. Max 8 MB.');
-  return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});
+  if(file.type.startsWith('video/')){if(file.size>VIDEO_MAX)throw new Error('Video too big. Max 8 MB.');}
+  else if(file.size>FILE_MAX)throw new Error('File too big. Max 2 MB for PDF/files.');
+  const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
+  return{kind:file.type.startsWith('video/')?'video':'file',data,name:file.name};
 }
-async function sendMedia(file, from, topicId, onLocal){
-  touch();
-  const data = await fileToDataURL(file);
-  const kind = file.type.startsWith('video/') ? 'video' : 'image';
-  const msg = {id:uid(), from, kind, data, text:'', ts:Date.now()};
-  if(from==='student'){ msg.team=me.team; msg.email=me.email; }
+async function sendMediaData(kind,data,name,from,topicId,onLocal){
+  touch();const msg={id:uid(),from,kind,data,name:name||'',text:'',ts:Date.now()};
+  if(from==='student'&&typeof me!=='undefined'&&me){msg.team=me.team;msg.email=me.email;msg.session=me.session}
   onLocal(msg);
-  const parts = data.match(/.{1,60000}/g) || [];
-  for(let i=0;i<parts.length;i++){
-    pub(`${NS}/media/${topicId}`, {id:msg.id, from, kind, team:msg.team, email:msg.email, ts:msg.ts, part:i, total:parts.length, data:parts[i]});
-    await new Promise(r=>setTimeout(r,60));
-  }
+  const parts=data.match(/.{1,60000}/g)||[];
+  for(let i=0;i<parts.length;i++){pub(`${NS}/media/${topicId}`,{id:msg.id,from,kind,name:msg.name,team:msg.team,email:msg.email,session:msg.session,ts:msg.ts,part:i,total:parts.length,data:parts[i]});await new Promise(r=>setTimeout(r,50))}
 }
-function receiveChunk(msg, onComplete){
-  touch();
-  const c = chunks[msg.id] || (chunks[msg.id]={parts:[], total:msg.total, meta:msg});
+async function sendMedia(file,from,topicId,onLocal){const f=await fileToData(file);await sendMediaData(f.kind,f.data,f.name,from,topicId,onLocal)}
+function receiveChunk(msg,onComplete){
+  touch();const c=chunks[msg.id]||(chunks[msg.id]={parts:[],total:msg.total,meta:msg});
   c.parts[msg.part]=msg.data;
-  if(c.parts.filter(Boolean).length===c.total){
-    delete chunks[msg.id];
-    onComplete({id:msg.id, from:msg.from, kind:msg.kind, team:msg.team, email:msg.email, data:c.parts.join(''), text:'', ts:msg.ts});
-  }
+  if(c.parts.filter(Boolean).length===c.total){delete chunks[msg.id];onComplete({id:msg.id,from:msg.from,kind:msg.kind,name:msg.name,team:msg.team,email:msg.email,session:msg.session,data:c.parts.join(''),text:'',ts:msg.ts})}
 }
-function purgeMedia(list){
-  let changed=false;
-  list.forEach(m=>{ if(m.kind && !m.deleted){ m.deleted=true; delete m.data; changed=true; } });
-  return changed;
+function purgeMedia(list){let ch=false;list.forEach(m=>{if(m.kind&&!m.deleted){m.deleted=true;delete m.data;ch=true}});return ch}
+/* ---- voice recorder (3) ---- */
+function setupMic(btnId,onVoice){
+  let rec=null,stream=null,timer=null;
+  $(btnId).onclick=async()=>{
+    if(rec&&rec.state==='recording'){rec.stop();return}
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      rec=new MediaRecorder(stream);const parts=[];
+      rec.ondataavailable=e=>parts.push(e.data);
+      rec.onstop=async()=>{clearTimeout(timer);$(btnId).classList.remove('rec');stream.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(parts,{type:rec.mimeType||'audio/webm'});
+        if(blob.size>VOICE_MAX){alert('Voice note too big. Keep it under 60 seconds.');return}
+        const data=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(blob)});
+        onVoice(data)};
+      rec.start();$(btnId).classList.add('rec');
+      timer=setTimeout(()=>{if(rec.state==='recording')rec.stop()},60000);
+    }catch(e){alert('Microphone permission needed for voice notes.')}
+  };
 }
+/* ---- tombstones / deletion ---- */
+const PURGE_AFTER=3*60*1000;
+function tombstones(){try{return JSON.parse(localStorage.getItem('cc-closed')||'{}')}catch(e){return{}}}
+function addTombstone(id,session){const t=tombstones();t[id]={session:session||'',closedAt:Date.now()};localStorage.setItem('cc-closed',JSON.stringify(t))}
+function purgeTombstones(){const t=tombstones();let ch=false;Object.keys(t).forEach(k=>{if(Date.now()-t[k].closedAt>PURGE_AFTER){delete t[k];ch=true}});if(ch)localStorage.setItem('cc-closed',JSON.stringify(t))}
+setInterval(purgeTombstones,30000);purgeTombstones();
+/* ---- aggregate stats only, no chat content (29) ---- */
+function stats(){try{return JSON.parse(localStorage.getItem('cc-stats')||'{}')}catch(e){return{}}}
+function bumpStat(k,v=1){const s=stats();s[k]=(s[k]||0)+v;localStorage.setItem('cc-stats',JSON.stringify(s))}
+function setStat(k,v){const s=stats();s[k]=v;localStorage.setItem('cc-stats',JSON.stringify(s))}
 
 /* ================= STUDENT ================= */
-const QUICK = ['Round 1 submission doubt','Team members not showing','Adaption Labs pending','Problem statement doubt','Certificate doubt'];
-let me = null, myMsgs = [];
+const QUICK=['Round 1 submission doubt','Team members not showing','Adaption Labs pending','Problem statement doubt','Certificate doubt'];
+const FAQ=[ /* (7) */
+ [/adaption/i,'Leader + every teammate must complete Adaption Labs registration individually. If even one teammate is pending, Round 1 submit stays blocked.'],
+ [/submit|submission|problem statement|ps\b/i,'Submit your problem statement only on CampusCode (campuscode.co.in), not on Unstop. Check My Events shows OpenVerse \'26 and My Team shows all members, then submit.'],
+ [/team.*(not showing|missing|member)|member.*not/i,'Ask your leader to invite you by your CC ID from My Team, then accept the request in HackMate AI. Refresh My Team after accepting.'],
+ [/certificate/i,'Certificates are given to all participants after the event ends (winners announced 2 Jan 2027). Keep your CampusCode profile email correct.'],
+ [/prize|winner/i,'Winners will be announced on 2 Jan 2027. Rounds: R1 Idea 24–26 Dec, R2 PPT 27–29 Dec, R3 Demo 30 Dec–1 Jan.'],
+ [/login|password|account/i,'Use the same email you registered with on Unstop. If your account was created after 8:30 AM on 24 Dec, it was ready by 9 PM the same day — try logging in again.'],
+ [/round 2|ppt/i,'Round 2 is PPT submission, 27–29 Dec 2026. Shortlisted teams from Round 1 move to Round 2.'],
+ [/deadline|last date|when.*end/i,'Round 1 (Idea): 24–26 Dec. Round 2 (PPT): 27–29 Dec. Round 3 (Demo): 30 Dec–1 Jan. Winners: 2 Jan 2027.']];
+let me=null,myMsgs=[],chatClosed=false,blocked=false,adminLastSeen=0,typingTimer=null,offlineReplied=false,unreadCount=0,lastStudentMsgTs=Date.now();
 function studentInit(){
-  const saved = localStorage.getItem('cc-student');
-  if(saved){ try{ me = JSON.parse(saved); }catch(e){} }
-  if(me){ enterStudent(); return; }
-  $('joinBtn').onclick = joinStudent;
-  $('emailInput').addEventListener('keydown', e=>{ if(e.key==='Enter') joinStudent(); });
+  applyLang();
+  $('langSel').onchange=e=>{lang=e.target.value;applyLang()};
+  $('darkBtnJoin').onclick=toggleDark;
+  const saved=localStorage.getItem('cc-student');
+  if(saved){try{me=JSON.parse(saved)}catch(e){}}
+  if(me){
+    const t=tombstones()[me.id];
+    if(t&&(!t.session||t.session===me.session)){localStorage.removeItem('cc-student');localStorage.removeItem('cc-msgs-'+me.id);me=null}
+    else{enterStudent();return}
+  }
+  $('joinBtn').onclick=joinStudent;
+  $('emailInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinStudent()});
 }
 function joinStudent(){
-  const team = $('teamInput').value.trim(), email = $('emailInput').value.trim().toLowerCase();
-  if(team.length < 2){ $('joinErr').textContent = 'Please enter your team name.'; return; }
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('joinErr').textContent = 'Please enter a valid email ID.'; return; }
-  me = { id: hash(email+'|'+team.toLowerCase()), team, email };
-  localStorage.setItem('cc-student', JSON.stringify(me));
+  const team=$('teamInput').value.trim(),email=$('emailInput').value.trim().toLowerCase();
+  if(team.length<2){$('joinErr').textContent='Please enter your team name.';return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){$('joinErr').textContent='Please enter a valid email ID.';return}
+  me={id:hash(email+'|'+team.toLowerCase()),team,email,session:uid(),joinedAt:Date.now()};
+  localStorage.setItem('cc-student',JSON.stringify(me));
   enterStudent();
 }
+function presenceText(){
+  if(chatClosed)return'chat closed';
+  if(blocked)return'blocked by support';
+  if(Date.now()-adminLastSeen<45000)return (I18N[lang]||I18N.en).online;
+  if(adminLastSeen)return 'last seen '+time(adminLastSeen)+' • replies here';
+  return 'replies here • support will respond soon';
+}
 function enterStudent(){
-  $('join').classList.add('hidden'); $('app').classList.remove('hidden');
-  myMsgs = JSON.parse(localStorage.getItem('cc-msgs-'+me.id) || '[]');
-  if(!myMsgs.length){
-    myMsgs.push({id:uid(), from:'admin', text:`Hey ${me.team} 👋 Welcome to OpenVerse '26 support. Ask your doubt here — Team CampusCode will reply in this chat.`, ts:Date.now()});
-    saveMy();
-  }
+  $('join').classList.add('hidden');$('app').classList.remove('hidden');applyLang();
+  $('langSel2').onchange=e=>{lang=e.target.value;applyLang();$('studentStatus').textContent=presenceText()};
+  $('darkBtn').onclick=toggleDark;
+  myMsgs=JSON.parse(localStorage.getItem('cc-msgs-'+me.id)||'[]');
+  if(!myMsgs.length){myMsgs.push({id:uid(),from:'admin',text:`Hey ${me.team} 👋 Welcome to OpenVerse '26 support. Ask your doubt here — Team CampusCode will reply in this chat.`,ts:Date.now()});saveMy()}
   renderStudent();
-  $('quick').innerHTML = QUICK.map(q=>`<button>${esc(q)}</button>`).join('');
+  $('quick').innerHTML=QUICK.map(q=>`<button>${esc(q)}</button>`).join('');
   [...$('quick').children].forEach(b=>b.onclick=()=>sendStudent(b.textContent));
+  if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
   connect((topic,msg)=>{
     touch();
-    if(topic === `${NS}/chat/${me.id}` && msg.from === 'admin' && !myMsgs.find(m=>m.id===msg.id)){
-      myMsgs.push(msg); saveMy(); renderStudent();
+    if(topic===`${NS}/presence/admin`){adminLastSeen=msg.ts||Date.now();if(!chatClosed)$('studentStatus').textContent=presenceText();return}
+    if(topic===`${NS}/broadcast`&&msg.id&&msg.text){
+      const seen=JSON.parse(localStorage.getItem('cc-broadcast-seen')||'[]');
+      if(!seen.includes(msg.id)){seen.push(msg.id);localStorage.setItem('cc-broadcast-seen',JSON.stringify(seen.slice(-20)));
+        myMsgs.push({id:uid(),from:'announce',text:'📢 '+msg.text,ts:msg.ts||Date.now()});saveMy();renderStudent();beep()}
+      return}
+    if(topic===`${NS}/typing/${me.id}`&&msg.from==='admin'){showTyping();return}
+    if(topic===`${NS}/meta/${me.id}`){
+      if(msg.action==='block'){blocked=!!msg.blocked;if(blocked){myMsgs.push({id:uid(),from:'sys',text:'🚫 You have been blocked by support. Please contact CampusCode through official channels.',ts:Date.now()});saveMy();renderStudent();$('studentComposer').classList.add('hidden');$('quick').classList.add('hidden')}}
+      return}
+    if(topic===`${NS}/control/${me.id}`&&msg.action==='close'&&(!msg.session||msg.session===me.session)){closeStudentChat(msg.from);return}
+    if(chatClosed||blocked)return;
+    if(topic===`${NS}/chat/${me.id}`&&msg.from==='admin'&&!myMsgs.find(m=>m.id===msg.id)){
+      hideTyping();myMsgs.push(msg);saveMy();renderStudent();beep();notify('Team CampusCode replied',msg.text);
+      if(document.hidden){unreadCount++;document.title=`(${unreadCount}) CampusCode Support`}
     }
-    if(topic === `${NS}/media/${me.id}` && msg.from === 'admin')
-      receiveChunk(msg, m=>{ if(!myMsgs.find(x=>x.id===m.id)){ myMsgs.push(m); saveMy(); renderStudent(); } });
-    if(topic === `${NS}/control/${me.id}` && msg.action === 'purge-media'){
-      if(purgeMedia(myMsgs)){ saveMy(); renderStudent(); }
-    }
-  }, online=>{
-    $('studentStatus').textContent = online ? 'online • replies here' : 'connecting…';
+    if(topic===`${NS}/media/${me.id}`&&msg.from==='admin')
+      receiveChunk(msg,m=>{if(!myMsgs.find(x=>x.id===m.id)){myMsgs.push(m);saveMy();renderStudent();beep()}});
+    if(topic===`${NS}/control/${me.id}`&&msg.action==='purge-media'){if(purgeMedia(myMsgs)){saveMy();renderStudent()}}
+  },online=>{
+    $('studentStatus').textContent=online?presenceText():'connecting…';
     if(online){
-      client.subscribe([`${NS}/chat/${me.id}`,`${NS}/media/${me.id}`,`${NS}/control/${me.id}`], {qos:1});
-      pub(`${NS}/join/${me.id}`, {...me, ts:Date.now()}, true);
+      client.subscribe([`${NS}/chat/${me.id}`,`${NS}/media/${me.id}`,`${NS}/control/${me.id}`,`${NS}/typing/${me.id}`,`${NS}/meta/${me.id}`,`${NS}/presence/admin`,`${NS}/broadcast`],{qos:1});
+      pub(`${NS}/join/${me.id}`,{...me,ts:Date.now(),online:true},true);
     }
   });
-  $('studentSend').onclick = ()=>{ const t=$('studentText').value.trim(); if(t){ sendStudent(t); $('studentText').value=''; } };
-  $('studentText').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); $('studentSend').click(); } });
-  $('endBtn').onclick = ()=>{
-    if(!confirm('End chat? All images/videos in this chat will be deleted.')) return;
-    pub(`${NS}/control/${me.id}`, {action:'purge-media', from:'student', ts:Date.now()});
-    purgeMedia(myMsgs); saveMy(); renderStudent();
-    myMsgs.push({id:uid(), from:'admin', text:'Chat ended. Media deleted to save storage. You can message again anytime 👋', ts:Date.now()});
-    saveMy(); renderStudent();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){unreadCount=0;document.title="CampusCode Support — OpenVerse '26"}});
+  /* typing indicator (1) */
+  let lastTypingPub=0;
+  $('studentText').addEventListener('input',()=>{const now=Date.now();if(now-lastTypingPub>2500&&!chatClosed){lastTypingPub=now;pub(`${NS}/typing/${me.id}`,{from:'student',team:me.team,ts:now})}});
+  $('studentSend').onclick=()=>{const t=$('studentText').value.trim();if(t){sendStudent(t);$('studentText').value=''}};
+  $('studentText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('studentSend').click()}});
+  $('endBtn').onclick=()=>{
+    if(chatClosed)return;
+    if(!confirm('End chat? This chat will close permanently and its data will be deleted within a few minutes.'))return;
+    pub(`${NS}/control/${me.id}`,{action:'close',from:'student',session:me.session,ts:Date.now()},true);
+    pub(`${NS}/join/${me.id}`,{},true);
+    closeStudentChat('student');
   };
-  $('studentAttach').onclick = ()=>$('studentFile').click();
-  $('studentFile').onchange = async e=>{
-    const f=e.target.files[0]; if(!f) return;
-    try{ await sendMedia(f,'student',me.id,m=>{myMsgs.push(m);saveMy();renderStudent();}); }
-    catch(err){ alert(err.message||'Could not send file'); }
-    e.target.value='';
+  $('newChatBtn').onclick=()=>{localStorage.removeItem('cc-student');location.reload()};
+  $('studentAttach').onclick=()=>{if(!chatClosed&&!blocked)$('studentFile').click()};
+  $('studentFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{await sendMedia(f,'student',me.id,m=>{myMsgs.push(m);saveMy();renderStudent()})}
+    catch(err){alert(err.message||'Could not send file')}e.target.value=''};
+  setupMic('studentMic',async data=>{if(chatClosed||blocked)return;
+    try{await sendMediaData('audio',data,'voice-note','student',me.id,m=>{myMsgs.push(m);saveMy();renderStudent()})}catch(e){alert('Could not send voice note')}});
+  /* history download (8) */
+  $('downloadBtn').onclick=()=>{
+    const lines=myMsgs.map(m=>`[${new Date(m.ts).toLocaleString()}] ${m.from==='student'?me.team:'Team CampusCode'}: ${m.kind?'['+m.kind+(m.name?' '+m.name:'')+']':m.text}`);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`CampusCode Support Chat — ${me.team} (${me.email})\n\n`+lines.join('\n')],{type:'text/plain'}));
+    a.download='campuscode-support-chat.txt';a.click();
   };
+  /* report issue (25) */
+  $('reportBtn').onclick=()=>{
+    const cat=prompt('Report issue — type number:\n1. No reply for long time\n2. Wrong information\n3. Technical problem\n4. Other');
+    if(!cat)return;
+    const cats={'1':'No reply for long time','2':'Wrong information','3':'Technical problem','4':'Other'};
+    pub(`${NS}/meta/${me.id}`,{action:'report',category:cats[cat.trim()]||'Other',team:me.team,email:me.email,session:me.session,ts:Date.now()});
+    myMsgs.push({id:uid(),from:'sys',text:'⚠ Issue reported to Team CampusCode. We will look into it.',ts:Date.now()});saveMy();renderStudent();
+  };
+  /* rating (6) */
+  [...$('stars').children].forEach(s=>s.onclick=()=>{
+    const v=+s.dataset.v;[...$('stars').children].forEach(x=>x.classList.toggle('on',+x.dataset.v<=v));
+    pub(`${NS}/meta/${me.id}`,{action:'rating',value:v,session:me.session,ts:Date.now()});
+    $('rateThanks').textContent='Thanks for rating 🙏';
+  });
   setInterval(()=>{
-    if(Date.now()-lastActivity > MEDIA_TTL && myMsgs.some(m=>m.kind && !m.deleted)){
-      pub(`${NS}/control/${me.id}`, {action:'purge-media', from:'student', ts:Date.now()});
-      purgeMedia(myMsgs); saveMy(); renderStudent();
+    if(chatClosed)return;
+    if(Date.now()-lastActivity>MEDIA_TTL&&myMsgs.some(m=>m.kind&&!m.deleted)){
+      pub(`${NS}/control/${me.id}`,{action:'purge-media',from:'student',ts:Date.now()});
+      purgeMedia(myMsgs);saveMy();renderStudent();
     }
+    /* auto-close inactive 30 min (24) */
+    if(Date.now()-lastStudentMsgTs>30*60*1000&&myMsgs.length>1){
+      pub(`${NS}/control/${me.id}`,{action:'close',from:'student',session:me.session,auto:true,ts:Date.now()},true);
+      pub(`${NS}/join/${me.id}`,{},true);
+      closeStudentChat('auto');
+    }
+    $('studentStatus').textContent=presenceText();
   },30000);
 }
-function sendStudent(text){ touch();
-  const msg = {id:uid(), from:'student', team:me.team, email:me.email, text, ts:Date.now()};
-  myMsgs.push(msg); saveMy(); renderStudent();
-  pub(`${NS}/chat/${me.id}`, msg);
-  pub(`${NS}/join/${me.id}`, {...me, ts:Date.now()}, true);
+function showTyping(){hideTyping();const d=document.createElement('div');d.className='typing';d.id='typingEl';d.textContent=(I18N[lang]||I18N.en).typing;$('msgs').appendChild(d);$('msgs').scrollTop=$('msgs').scrollHeight;clearTimeout(typingTimer);typingTimer=setTimeout(hideTyping,4000)}
+function hideTyping(){const d=$('typingEl');if(d)d.remove()}
+function closeStudentChat(by){
+  if(chatClosed)return;chatClosed=true;hideTyping();
+  addTombstone(me.id,me.session);
+  myMsgs=[];localStorage.removeItem('cc-msgs-'+me.id);localStorage.removeItem('cc-student');
+  $('msgs').innerHTML=`<div class="sys">🔒 Chat ${by==='admin'?'resolved and closed by Team CampusCode':by==='auto'?'auto-closed after 30 minutes of inactivity':'ended'}. This chat cannot be reopened and its data is being deleted.</div>`;
+  $('quick').classList.add('hidden');$('studentComposer').classList.add('hidden');
+  $('endBtn').classList.add('hidden');$('closedBar').classList.remove('hidden');
+  $('studentStatus').textContent='chat closed';
 }
-function saveMy(){ try{ localStorage.setItem('cc-msgs-'+me.id, JSON.stringify(myMsgs.slice(-200))); }catch(e){ purgeMedia(myMsgs); localStorage.setItem('cc-msgs-'+me.id, JSON.stringify(myMsgs.slice(-200))); } }
+function sendStudent(text){
+  if(chatClosed||blocked)return;
+  if(!rateOk()){alert('Too many messages. Please wait a minute.');return}
+  touch();lastStudentMsgTs=Date.now();
+  const clean=cleanText(text);
+  const msg={id:uid(),from:'student',team:me.team,email:me.email,session:me.session,text:clean,ts:Date.now()};
+  myMsgs.push(msg);saveMy();renderStudent();
+  pub(`${NS}/chat/${me.id}`,msg);
+  pub(`${NS}/join/${me.id}`,{...me,ts:Date.now(),online:true},true);
+  /* FAQ bot (7) + offline auto-reply (19) */
+  const faq=FAQ.find(([re])=>re.test(clean));
+  setTimeout(()=>{
+    if(chatClosed)return;
+    if(faq){myMsgs.push({id:uid(),from:'bot',text:'🤖 Quick answer: '+faq[1]+'\n\nIf this does not solve it, Team CampusCode will reply here.',ts:Date.now()});saveMy();renderStudent()}
+    else if(Date.now()-adminLastSeen>2*60*1000&&!offlineReplied){offlineReplied=true;
+      myMsgs.push({id:uid(),from:'bot',text:'🤖 Team CampusCode is currently away. Your message is saved — we will reply in this chat as soon as we are back. Please keep this tab/link handy.',ts:Date.now()});saveMy();renderStudent()}
+  },900);
+}
+function saveMy(){try{localStorage.setItem('cc-msgs-'+me.id,JSON.stringify(myMsgs.slice(-200)))}catch(e){purgeMedia(myMsgs);try{localStorage.setItem('cc-msgs-'+me.id,JSON.stringify(myMsgs.slice(-200)))}catch(e2){}}}
 function renderStudent(){
-  $('msgs').innerHTML = `<div class="sys">🔒 This chat is only between your team and Team CampusCode.</div>` +
-    myMsgs.map(m=>`<div class="bubble ${m.from==='student'?'me':'them'}">${m.from==='admin'?'<span class="who">Team CampusCode</span>':''}${mediaHTML(m)}<span class="meta">${time(m.ts)}${m.from==='student'?' ✓✓':''}</span></div>`).join('');
-  $('msgs').scrollTop = $('msgs').scrollHeight;
+  $('msgs').innerHTML=`<div class="sys">🔒 This chat is only between your team and Team CampusCode.</div>`+
+    myMsgs.map(m=>{
+      if(m.from==='sys')return `<div class="sys">${esc(m.text)}</div>`;
+      if(m.from==='announce')return `<div class="announce">${esc(m.text)}</div>`;
+      if(m.from==='bot')return `<div class="bubble bot"><span class="who">CampusCode Assistant</span>${esc(m.text)}<span class="meta">${time(m.ts)}</span></div>`;
+      return `<div class="bubble ${m.from==='student'?'me':'them'}">${m.from==='admin'?'<span class="who">Team CampusCode</span>':''}${mediaHTML(m)}<span class="meta">${time(m.ts)}${m.from==='student'?' ✓✓':''}</span></div>`;
+    }).join('');
+  $('msgs').scrollTop=$('msgs').scrollHeight;
 }
 
 /* ================= ADMIN ================= */
-const CANNED = [
-  'Hey 👋 Team CampusCode here. Tell us your doubt in detail, we will help you.',
-  'Problem statement should be submitted only on CampusCode (campuscode.co.in), not on Unstop.',
-  'Leader + every teammate must complete Adaption Labs registration individually. If one teammate is pending, submit will stay blocked.',
-  'Please check: profile complete, My Events shows OpenVerse \'26, and My Team shows all members. Then try submit again.',
-  'Done ✅ Anything else?',
-  'Thanks for reaching out 🙏 All the best for OpenVerse \'26!'
-];
-let convs = {}, activeId = null;
-function adminInit(){
-  if(sessionStorage.getItem('cc-admin') === '1'){ enterAdmin(); return; }
-  $('join').classList.add('hidden'); $('adminGate').classList.remove('hidden');
-  const tryLogin = ()=>{
-    if($('adminPass').value === ADMIN_PASS){ sessionStorage.setItem('cc-admin','1'); enterAdmin(); }
-    else $('adminErr').textContent = 'Wrong password.';
-  };
-  $('adminLoginBtn').onclick = tryLogin;
-  $('adminPass').addEventListener('keydown', e=>{ if(e.key==='Enter') tryLogin(); });
+const DEFAULT_CANNED=[
+ 'Hey 👋 Team CampusCode here. Tell us your doubt in detail, we will help you.',
+ 'Problem statement should be submitted only on CampusCode (campuscode.co.in), not on Unstop.',
+ 'Leader + every teammate must complete Adaption Labs registration individually. If one teammate is pending, submit will stay blocked.',
+ 'Please check: profile complete, My Events shows OpenVerse \'26, and My Team shows all members. Then try submit again.',
+ 'Done ✅ Anything else?',
+ 'Thanks for reaching out 🙏 All the best for OpenVerse \'26!'];
+const TAGS=['General','Round 1','Submission','Team','Adaption Labs','Payment','Certificate','Technical'];
+let convs={},activeId=null,adminName=localStorage.getItem('cc-admin-name')||'Admin',typingConvs={};
+function canned(){try{return JSON.parse(localStorage.getItem('cc-canned')||'null')||[...DEFAULT_CANNED]}catch(e){return[...DEFAULT_CANNED]}}
+function adminLog(action,detail){ /* (20) */
+  const log=JSON.parse(localStorage.getItem('cc-admin-log')||'[]');
+  log.unshift({ts:Date.now(),admin:adminName,action,detail:detail||''});
+  localStorage.setItem('cc-admin-log',JSON.stringify(log.slice(0,200)));
 }
+function adminInit(){
+  $('join').classList.add('hidden');
+  if(sessionStorage.getItem('cc-admin')==='1'){enterAdmin();return}
+  $('adminGate').classList.remove('hidden');
+  if(adminName)$('adminName').value=adminName==='Admin'?'':adminName;
+  const tryLogin=async()=>{
+    const h=await sha256($('adminPass').value);
+    if(h===ADMIN_HASH){adminName=$('adminName').value.trim()||'Admin';localStorage.setItem('cc-admin-name',adminName);
+      sessionStorage.setItem('cc-admin','1');adminLog('login','');enterAdmin()}
+    else $('adminErr').textContent='Wrong password.';
+  };
+  $('adminLoginBtn').onclick=tryLogin;
+  $('adminPass').addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin()});
+}
+function renderCanned(){ /* (11) editable */
+  const list=canned();
+  $('canned').innerHTML=list.map((c,i)=>`<button data-i="${i}" title="${esc(c)}">${esc(c.slice(0,42))}…</button>`).join('')+
+    `<button id="cannedEdit" style="border-style:dashed">✏ Edit replies</button>`;
+  [...$('canned').querySelectorAll('button[data-i]')].forEach(b=>b.onclick=()=>sendAdmin(list[+b.dataset.i]));
+  $('cannedEdit').onclick=()=>{
+    const cur=canned();
+    showModal(`<h2>✏ Canned replies</h2><p style="color:var(--mut);font-size:13px;margin-bottom:10px">One reply per line. Saved on this device.</p>
+      <textarea id="cannedText" class="field" rows="10">${esc(cur.join('\n'))}</textarea>
+      <button class="joinbtn" id="cannedSave">Save replies</button>`);
+    $('cannedSave').onclick=()=>{const v=$('cannedText').value.split('\n').map(s=>s.trim()).filter(Boolean);
+      localStorage.setItem('cc-canned',JSON.stringify(v));adminLog('canned-edit',v.length+' replies');hideModal();renderCanned()};
+  };
+}
+function showModal(html){$('modalBox').innerHTML=html+`<button class="smallbtn" style="margin-top:16px" onclick="hideModal()">Close</button>`;$('modal').classList.remove('hidden')}
+function hideModal(){$('modal').classList.add('hidden')}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')hideModal()});
 function enterAdmin(){
-  $('adminGate').classList.add('hidden'); $('join').classList.add('hidden'); $('admin').classList.remove('hidden');
-  convs = JSON.parse(localStorage.getItem('cc-admin-convs') || '{}');
-  renderConvs();
-  $('canned').innerHTML = CANNED.map((c,i)=>`<button data-i="${i}">${esc(c.slice(0,42))}…</button>`).join('');
-  [...$('canned').children].forEach(b=>b.onclick=()=>sendAdmin(CANNED[+b.dataset.i]));
+  $('adminGate').classList.add('hidden');$('join').classList.add('hidden');$('admin').classList.remove('hidden');
+  $('darkBtnA').onclick=toggleDark;
+  convs=JSON.parse(localStorage.getItem('cc-admin-convs')||'{}');
+  purgeClosedConvs();renderConvs();renderCanned();
+  setInterval(()=>{
+    let changed=purgeClosedConvs();
+    /* SLA + auto-close checks (14,24) */
+    Object.values(convs).forEach(c=>{
+      if(c.closed||c.blocked)return;
+      const last=c.msgs[c.msgs.length-1];
+      if(last&&Date.now()-Math.max(last.ts,c.lastTs||0)>30*60*1000){
+        pub(`${NS}/control/${c.id}`,{action:'close',from:'admin',session:c.session||'',auto:true,ts:Date.now()},true);
+        pub(`${NS}/join/${c.id}`,{},true);closeAdminConv(c.id,c.session,'auto');changed=true;
+      }
+    });
+    if(changed){saveConvs();renderConvs();if(activeId&&!convs[activeId]){activeId=null;$('adminBody').classList.remove('open')}else if(activeId)renderThread()}
+    else renderConvs(); /* refresh SLA timers */
+    pub(`${NS}/presence/admin`,{from:'admin',name:adminName,ts:Date.now()},true); /* (2) */
+  },30000);
   connect((topic,msg)=>{
     if(topic.startsWith(`${NS}/join/`)){
-      const c = convs[msg.id] || {id:msg.id, msgs:[], unread:0};
-      c.team = msg.team; c.email = msg.email; c.lastTs = Math.max(c.lastTs||0, msg.ts||0);
-      convs[msg.id] = c; saveConvs(); renderConvs();
+      if(!msg.id||!msg.team)return;
+      const ex=convs[msg.id];
+      if(ex&&ex.closed&&(!ex.session||ex.session===msg.session))return;
+      if(ex&&ex.closed&&msg.session&&ex.session!==msg.session)delete convs[msg.id];
+      const isNew=!convs[msg.id];
+      const c=convs[msg.id]||{id:msg.id,msgs:[],unread:0,joinedAt:msg.ts||Date.now()};
+      if(msg.session)c.session=msg.session;
+      c.team=msg.team;c.email=msg.email;c.lastTs=Math.max(c.lastTs||0,msg.ts||0);c.studentOnlineAt=msg.ts||Date.now();
+      convs[msg.id]=c;if(isNew)bumpStat('chatsTotal');
+      saveConvs();renderConvs();return;
     }
     touch();
+    if(topic.startsWith(`${NS}/typing/`)){ /* (1) */
+      const id=topic.split('/').pop();
+      if(msg.from==='student'){typingConvs[id]=Date.now();renderConvs();if(activeId===id)renderThread();
+        setTimeout(()=>{delete typingConvs[id];renderConvs();if(activeId===id)renderThread()},4000)}
+      return;
+    }
+    if(topic.startsWith(`${NS}/meta/`)){ /* (6,12,13,17,23,25) sync */
+      const id=topic.split('/').pop();const c=convs[id];
+      if(msg.action==='rating'){bumpStat('ratingSum',msg.value);bumpStat('ratingCount');
+        if(c){c.rating=msg.value;saveConvs();renderConvs();if(activeId===id)renderThread()}return}
+      if(msg.action==='report'){bumpStat('reports');
+        if(c){c.report=msg.category;c.unread=(c.unread||0)+1;saveConvs();renderConvs();beep();notify('Issue reported: '+(c.team||''),msg.category)}return}
+      if(!c)return;
+      if(msg.action==='assign'){c.assignee=msg.assignee;saveConvs();renderConvs();if(activeId===id)renderThread()}
+      if(msg.action==='tag'){c.tag=msg.tag;saveConvs();renderConvs();if(activeId===id)renderThread()}
+      if(msg.action==='block'){c.blocked=!!msg.blocked;saveConvs();renderConvs();if(activeId===id)renderThread()}
+      return;
+    }
     if(topic.startsWith(`${NS}/media/`)){
-      const id = topic.split('/').pop();
-      receiveChunk(msg, m=>{
-        const c = convs[id] || {id, team:m.team||'Team', email:m.email||'', msgs:[], unread:0};
-        if(m.team) c.team=m.team; if(m.email) c.email=m.email;
-        if(!c.msgs.find(x=>x.id===m.id)){ c.msgs.push(m); c.lastTs=m.ts; if(m.from==='student'&&activeId!==id)c.unread=(c.unread||0)+1; }
-        convs[id]=c; saveConvs(); renderConvs(); if(activeId===id) renderThread();
-      });
+      const id=topic.split('/').pop();
+      if(convs[id]&&(convs[id].closed||convs[id].blocked))return;
+      receiveChunk(msg,m=>{
+        const c=convs[id]||{id,team:m.team||'Team',email:m.email||'',msgs:[],unread:0};
+        if(m.team)c.team=m.team;if(m.email)c.email=m.email;if(m.session)c.session=m.session;
+        if(!c.msgs.find(x=>x.id===m.id)){c.msgs.push(m);c.lastTs=m.ts;if(m.from==='student'&&activeId!==id){c.unread=(c.unread||0)+1;beep()}}
+        convs[id]=c;saveConvs();renderConvs();if(activeId===id)renderThread();
+      });return;
     }
     if(topic.startsWith(`${NS}/control/`)){
-      const id = topic.split('/').pop();
-      if(msg.action==='purge-media' && convs[id] && purgeMedia(convs[id].msgs)){
-        convs[id].msgs.push({id:uid(),from:'student',text:'(ended chat — media deleted)',ts:Date.now()});
-        saveConvs(); renderConvs(); if(activeId===id) renderThread();
-      }
+      const id=topic.split('/').pop();
+      if(msg.action==='close'&&convs[id]&&!convs[id].closed)closeAdminConv(id,msg.session,msg.from);
+      if(msg.action==='purge-media'&&convs[id]&&!convs[id].closed&&purgeMedia(convs[id].msgs)){saveConvs();renderConvs();if(activeId===id)renderThread()}
+      return;
     }
     if(topic.startsWith(`${NS}/chat/`)){
-      const id = topic.split('/').pop();
-      const c = convs[id] || {id, team:msg.team||'Team', email:msg.email||'', msgs:[], unread:0};
-      if(msg.team) c.team = msg.team; if(msg.email) c.email = msg.email;
+      const id=topic.split('/').pop();
+      if(convs[id]&&(convs[id].closed||convs[id].blocked))return;
+      const isNew=!convs[id];
+      const c=convs[id]||{id,team:msg.team||'Team',email:msg.email||'',msgs:[],unread:0,joinedAt:msg.ts};
+      if(msg.team)c.team=msg.team;if(msg.email)c.email=msg.email;if(msg.session)c.session=msg.session;
+      if(isNew)bumpStat('chatsTotal');
       if(!c.msgs.find(m=>m.id===msg.id)){
-        c.msgs.push(msg); c.lastTs = msg.ts;
-        if(msg.from==='student' && activeId !== id) c.unread = (c.unread||0)+1;
-        convs[id] = c; saveConvs(); renderConvs(); if(activeId===id) renderThread();
-        if(msg.from==='student' && Notification && Notification.permission==='granted' && document.hidden)
-          new Notification('CampusCode support: '+(c.team||''), {body:msg.text});
+        c.msgs.push(msg);c.lastTs=msg.ts;
+        if(msg.from==='student'){c.waitingSince=c.waitingSince||msg.ts;
+          if(activeId!==id){c.unread=(c.unread||0)+1;beep();notify('CampusCode support: '+(c.team||''),msg.text)}}
+        if(msg.from==='admin'){c.waitingSince=null;
+          if(!c.firstReplyAt&&c.joinedAt){c.firstReplyAt=msg.ts;bumpStat('firstReplySum',Math.max(0,msg.ts-c.joinedAt));bumpStat('firstReplyCount')}}
+        convs[id]=c;saveConvs();renderConvs();if(activeId===id)renderThread();
       }
     }
-  }, online=>{
-    $('adminStatus').textContent = online ? 'online • live inbox' : 'connecting…';
-    if(online){ client.subscribe([`${NS}/join/+`,`${NS}/chat/+`,`${NS}/media/+`,`${NS}/control/+`], {qos:1}); }
+  },online=>{
+    $('adminStatus').textContent=online?`online • live inbox • ${adminName}`:'connecting…';
+    if(online){client.subscribe([`${NS}/join/+`,`${NS}/chat/+`,`${NS}/media/+`,`${NS}/control/+`,`${NS}/typing/+`,`${NS}/meta/+`],{qos:1});
+      pub(`${NS}/presence/admin`,{from:'admin',name:adminName,ts:Date.now()},true)}
   });
-  if(window.Notification && Notification.permission === 'default') Notification.requestPermission();
-  $('search').oninput = renderConvs;
-  $('adminAttach').onclick = ()=>{ if(activeId) $('adminFile').click(); };
-  $('adminFile').onchange = async e=>{
-    const f=e.target.files[0]; if(!f||!activeId) return;
-    const id=activeId;
-    try{ await sendMedia(f,'admin',id,m=>{convs[id].msgs.push(m);convs[id].lastTs=m.ts;saveConvs();renderConvs();renderThread();}); }
-    catch(err){ alert(err.message||'Could not send file'); }
-    e.target.value='';
-  };
+  if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
+  $('search').oninput=renderConvs;
+  let lastTypingPub=0;
+  $('adminText').addEventListener('input',()=>{const now=Date.now();
+    if(activeId&&now-lastTypingPub>2500){lastTypingPub=now;pub(`${NS}/typing/${activeId}`,{from:'admin',ts:now})}});
+  $('adminAttach').onclick=()=>{if(activeId&&!convs[activeId].closed&&!convs[activeId].blocked)$('adminFile').click()};
+  $('adminFile').onchange=async e=>{const f=e.target.files[0];if(!f||!activeId)return;const id=activeId;
+    try{await sendMedia(f,'admin',id,m=>{convs[id].msgs.push(m);convs[id].lastTs=m.ts;saveConvs();renderConvs();renderThread()})}
+    catch(err){alert(err.message||'Could not send file')}e.target.value=''};
+  setupMic('adminMic',async data=>{if(!activeId||convs[activeId].closed)return;const id=activeId;
+    try{await sendMediaData('audio',data,'voice-note','admin',id,m=>{convs[id].msgs.push(m);convs[id].lastTs=m.ts;saveConvs();renderConvs();renderThread()})}catch(e){alert('Could not send voice note')}});
   setInterval(()=>{
-    if(Date.now()-lastActivity > MEDIA_TTL){
-      let any=false;
-      Object.values(convs).forEach(c=>{ if(purgeMedia(c.msgs)){ any=true; pub(`${NS}/control/${c.id}`,{action:'purge-media',from:'admin',ts:Date.now()}); } });
-      if(any){ saveConvs(); renderConvs(); if(activeId) renderThread(); }
-    }
+    if(Date.now()-lastActivity>MEDIA_TTL){let any=false;
+      Object.values(convs).forEach(c=>{if(purgeMedia(c.msgs)){any=true;pub(`${NS}/control/${c.id}`,{action:'purge-media',from:'admin',ts:Date.now()})}});
+      if(any){saveConvs();renderConvs();if(activeId)renderThread()}}
   },30000);
-  $('adminSend').onclick = ()=>{ const t=$('adminText').value.trim(); if(t){ sendAdmin(t); $('adminText').value=''; } };
-  $('adminText').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); $('adminSend').click(); } });
-  $('backBtn').onclick = ()=>{ $('adminBody').classList.remove('open'); activeId=null; renderConvs(); };
-  $('resolveBtn').onclick = ()=>{
-    if(!activeId) return;
-    sendAdmin('Your doubt is marked resolved ✅ If anything else comes up, message here anytime. All the best! 🚀');
-    convs[activeId].resolved = true; saveConvs(); renderConvs();
+  $('adminSend').onclick=()=>{const t=$('adminText').value.trim();if(t){sendAdmin(t);$('adminText').value=''}};
+  $('adminText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('adminSend').click()}});
+  $('backBtn').onclick=()=>{$('adminBody').classList.remove('open');activeId=null;renderConvs()};
+  $('resolveBtn').onclick=()=>{
+    if(!activeId||convs[activeId].closed)return;
+    if(!confirm('Resolve and close this chat? It cannot be reopened and its data will be deleted within a few minutes.'))return;
+    const id=activeId;
+    pub(`${NS}/control/${id}`,{action:'close',from:'admin',session:convs[id].session||'',ts:Date.now()},true);
+    pub(`${NS}/join/${id}`,{},true);
+    adminLog('resolve',convs[id].team||id);bumpStat('resolved');
+    closeAdminConv(id,convs[id].session,'admin');
   };
-  $('exportBtn').onclick = ()=>{
-    const rows = [['team','email','from','message','time']];
-    Object.values(convs).forEach(c=>c.msgs.forEach(m=>rows.push([c.team,c.email,m.from,'"'+String(m.text).replace(/"/g,'""')+'"',new Date(m.ts).toISOString()])));
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')], {type:'text/csv'}));
-    a.download = 'campuscode-support-chats.csv'; a.click();
+  $('blockBtn').onclick=()=>{ /* (23) */
+    if(!activeId)return;const c=convs[activeId];
+    const toBlock=!c.blocked;
+    if(toBlock&&!confirm(`Block ${c.team}? They will not be able to send messages.`))return;
+    c.blocked=toBlock;saveConvs();
+    pub(`${NS}/meta/${activeId}`,{action:'block',blocked:toBlock,by:adminName,ts:Date.now()},true);
+    adminLog(toBlock?'block':'unblock',c.team||activeId);
+    renderConvs();renderThread();
+  };
+  $('infoBtn').onclick=()=>$('infoPanel').classList.toggle('hidden');
+  /* broadcast (18) */
+  $('broadcastBtn').onclick=()=>{
+    const text=prompt('📢 Broadcast announcement to all students currently in support chat:');
+    if(!text||!text.trim())return;
+    pub(`${NS}/broadcast`,{id:uid(),text:cleanText(text.trim()),by:adminName,ts:Date.now()},true);
+    adminLog('broadcast',text.trim().slice(0,80));alert('Broadcast sent ✅');
+  };
+  /* stats dashboard (29) */
+  $('statsBtn').onclick=()=>{
+    const s=stats();const open=Object.values(convs).filter(c=>!c.closed).length;
+    const avgRating=s.ratingCount?(s.ratingSum/s.ratingCount).toFixed(1)+' ⭐ ('+s.ratingCount+' ratings)':'—';
+    const avgFirst=s.firstReplyCount?Math.round(s.firstReplySum/s.firstReplyCount/60000)+' min':'—';
+    const tagCounts={};Object.values(convs).forEach(c=>{if(c.tag)tagCounts[c.tag]=(tagCounts[c.tag]||0)+1});
+    showModal(`<h2>📊 Support Analytics</h2><table>
+      <tr><td>Total chats (all time, this device)</td><td><b>${s.chatsTotal||0}</b></td></tr>
+      <tr><td>Open chats now</td><td><b>${open}</b></td></tr>
+      <tr><td>Resolved (by admins here)</td><td><b>${s.resolved||0}</b></td></tr>
+      <tr><td>Average rating</td><td><b>${avgRating}</b></td></tr>
+      <tr><td>Average first reply time</td><td><b>${avgFirst}</b></td></tr>
+      <tr><td>Issue reports</td><td><b>${s.reports||0}</b></td></tr>
+      <tr><td>Chats by tag</td><td><b>${Object.entries(tagCounts).map(([k,v])=>esc(k)+': '+v).join(', ')||'—'}</b></td></tr></table>
+      <p style="color:var(--mut);font-size:12px;margin-top:10px">Aggregates only — closed chat content is deleted and never stored here.</p>`);
+  };
+  /* activity log (20) */
+  $('logBtn').onclick=()=>{
+    const log=JSON.parse(localStorage.getItem('cc-admin-log')||'[]');
+    showModal(`<h2>🧾 Admin Activity Log</h2><table>${log.length?log.map(l=>`<tr><td>${new Date(l.ts).toLocaleString()}</td><td><b>${esc(l.admin)}</b></td><td>${esc(l.action)}</td><td>${esc(l.detail)}</td></tr>`).join(''):'<tr><td>No activity yet.</td></tr>'}</table>`);
+  };
+  /* export CSV + printable PDF (30) */
+  $('exportBtn').onclick=()=>{
+    const rows=[['team','email','tag','assignee','rating','from','message','time']];
+    Object.values(convs).forEach(c=>c.msgs.forEach(m=>rows.push([c.team,c.email,c.tag||'',c.assignee||'',c.rating||'',m.from,'"'+String(m.kind?'['+m.kind+(m.name?' '+m.name:'')+']':m.text).replace(/"/g,'""')+'"',new Date(m.ts).toISOString()])));
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));
+    a.download='campuscode-support-chats.csv';a.click();
+    adminLog('export','CSV');
+    if(confirm('CSV downloaded. Also open printable report (Save as PDF)?')){
+      const w=window.open('','_blank');
+      const s=stats();
+      w.document.write(`<title>CampusCode Support Report</title><style>body{font-family:sans-serif;padding:30px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:7px;font-size:13px;text-align:left}</style>
+        <h1>CampusCode Support Report</h1><p>${new Date().toLocaleString()} • Total chats: ${s.chatsTotal||0} • Resolved: ${s.resolved||0} • Avg rating: ${s.ratingCount?(s.ratingSum/s.ratingCount).toFixed(1):'—'}</p>
+        <table><tr><th>Team</th><th>Email</th><th>Tag</th><th>Assignee</th><th>Status</th><th>Messages</th></tr>
+        ${Object.values(convs).map(c=>`<tr><td>${esc(c.team)}</td><td>${esc(c.email)}</td><td>${esc(c.tag||'')}</td><td>${esc(c.assignee||'')}</td><td>${c.closed?'Closed':c.blocked?'Blocked':'Open'}</td><td>${c.msgs.length}</td></tr>`).join('')}</table>`);
+      w.document.close();w.print();
+    }
   };
 }
-function saveConvs(){ try{ localStorage.setItem('cc-admin-convs', JSON.stringify(convs)); }catch(e){ Object.values(convs).forEach(c=>purgeMedia(c.msgs)); localStorage.setItem('cc-admin-convs', JSON.stringify(convs)); } }
+function saveConvs(){try{localStorage.setItem('cc-admin-convs',JSON.stringify(convs))}catch(e){Object.values(convs).forEach(c=>purgeMedia(c.msgs));try{localStorage.setItem('cc-admin-convs',JSON.stringify(convs))}catch(e2){}}}
+function slaBadge(c){ /* (14) */
+  if(c.closed||c.blocked||!c.waitingSince)return'';
+  const mins=Math.floor((Date.now()-c.waitingSince)/60000);
+  if(mins<2)return'';
+  return `<span class="sla ${mins>=10?'hot':''}">⏱ waiting ${mins}m</span>`;
+}
 function renderConvs(){
-  const q = ($('search').value||'').toLowerCase();
-  const list = Object.values(convs)
-    .filter(c=>!q || (c.team+' '+c.email).toLowerCase().includes(q))
+  const q=($('search').value||'').toLowerCase();
+  const list=Object.values(convs)
+    .filter(c=>!q||((c.team||'')+' '+(c.email||'')+' '+(c.tag||'')+' '+(c.assignee||'')).toLowerCase().includes(q))
     .sort((a,b)=>(b.lastTs||0)-(a.lastTs||0));
-  $('convs').innerHTML = list.length ? list.map(c=>{
-    const last = c.msgs[c.msgs.length-1]; const lastText = last ? (last.kind ? (last.deleted?'🗑 media deleted':(last.kind==='video'?'🎥 Video':'📷 Photo')) : last.text) : '';
+  $('convs').innerHTML=list.length?list.map(c=>{
+    const last=c.msgs[c.msgs.length-1];
+    const lastText=typingConvs[c.id]?'typing…':last?(last.kind?(last.deleted?'🗑 media deleted':last.kind==='video'?'🎥 Video':last.kind==='audio'?'🎤 Voice note':last.kind==='file'?'📄 '+(last.name||'File'):'📷 Photo'):last.text):'';
     return `<div class="conv ${c.id===activeId?'active':''}" data-id="${c.id}">
       <div class="avatar">${esc((c.team||'?').slice(0,2).toUpperCase())}</div>
-      <div class="main"><div class="name">${esc(c.team||'Team')}${c.resolved?' ✓':''}</div>
-      <div class="prev">${last?esc((last.from==='admin'?'You: ':'')+lastText):esc(c.email||'joined')}</div></div>
-      <div class="side"><div class="time">${c.lastTs?time(c.lastTs):''}</div>${c.unread?`<span class="badge">${c.unread}</span>`:''}</div>
+      <div class="main"><div class="name">${esc(c.team||'Team')}${c.closed?' 🔒':''}${c.blocked?' 🚫':''}${c.report?' ⚠':''}${c.tag?`<span class="tag">${esc(c.tag)}</span>`:''}</div>
+      <div class="prev">${last?esc((last.from==='admin'?'You: ':'')+lastText):esc(c.email||'joined')}${c.assignee?' • 👤 '+esc(c.assignee):''}</div></div>
+      <div class="side"><div class="time">${c.lastTs?time(c.lastTs):''}</div>${c.unread?`<span class="badge">${c.unread}</span>`:''}<div>${slaBadge(c)}</div></div>
     </div>`;
-  }).join('') : '<div style="padding:28px;text-align:center;color:#888">No chats yet.<br>Share the student link in the group.</div>';
-  [...$('convs').children].forEach(el=>{ if(el.dataset.id) el.onclick=()=>openConv(el.dataset.id); });
+  }).join(''):'<div style="padding:28px;text-align:center;color:var(--mut)">No chats yet.<br>Share the student link in the group.</div>';
+  [...$('convs').children].forEach(el=>{if(el.dataset.id)el.onclick=()=>openConv(el.dataset.id)});
 }
-function openConv(id){
-  activeId = id;
-  if(convs[id]){ convs[id].unread = 0; saveConvs(); }
-  $('adminBody').classList.add('open');
-  renderConvs(); renderThread();
-}
+function openConv(id){activeId=id;if(convs[id]){convs[id].unread=0;saveConvs()}$('adminBody').classList.add('open');renderConvs();renderThread()}
 function renderThread(){
-  const c = convs[activeId]; if(!c) return;
+  const c=convs[activeId];if(!c)return;
   $('empty').classList.add('hidden');
-  $('adminMsgs').classList.remove('hidden'); $('canned').classList.remove('hidden'); $('adminComposer').classList.remove('hidden');
-  $('threadName').textContent = c.team || 'Team';
-  $('threadSub').textContent = c.email || '';
-  $('threadAvatar').textContent = (c.team||'?').slice(0,2).toUpperCase();
-  $('adminMsgs').innerHTML = c.msgs.map(m=>`<div class="bubble ${m.from==='admin'?'me':'them'}">${mediaHTML(m)}<span class="meta">${time(m.ts)}${m.from==='admin'?' ✓✓':''}</span></div>`).join('');
-  $('adminMsgs').scrollTop = $('adminMsgs').scrollHeight;
+  $('adminMsgs').classList.remove('hidden');
+  const locked=!!c.closed||!!c.blocked;
+  $('adminComposer').classList.toggle('hidden',locked);
+  $('canned').classList.toggle('hidden',locked);
+  $('resolveBtn').classList.toggle('hidden',!!c.closed);
+  $('blockBtn').classList.remove('hidden');$('blockBtn').textContent=c.blocked?'✅ Unblock':'🚫 Block';
+  $('infoBtn').classList.remove('hidden');
+  $('threadName').textContent=(c.team||'Team')+(c.closed?' 🔒 closed':c.blocked?' 🚫 blocked':'');
+  const online=c.studentOnlineAt&&Date.now()-c.studentOnlineAt<90000;
+  $('threadSub').textContent=(c.email||'')+(typingConvs[c.id]?' • typing…':online?' • online':c.studentOnlineAt?' • last seen '+time(c.studentOnlineAt):'');
+  $('threadAvatar').textContent=(c.team||'?').slice(0,2).toUpperCase();
+  /* student info panel (15) + assignment (12) + tags (17) */
+  $('infoPanel').innerHTML=
+    `<b>Team:</b> ${esc(c.team||'')} &nbsp; <b>Email:</b> ${esc(c.email||'')} &nbsp; <b>Joined:</b> ${c.joinedAt?new Date(c.joinedAt).toLocaleString():'—'}`+
+    (c.rating?` &nbsp; <b>Rating:</b> ${'⭐'.repeat(c.rating)}`:'')+(c.report?` &nbsp; <b style="color:#d92d20">⚠ Reported:</b> ${esc(c.report)}`:'')+
+    `<div style="margin-top:8px"><label style="display:inline;text-transform:none;letter-spacing:0">Assign to:</label>
+     <input id="assignInput" placeholder="Admin name" value="${esc(c.assignee||'')}" style="width:150px">
+     <button class="smallbtn" id="assignBtn">Assign</button>
+     <label style="display:inline;text-transform:none;letter-spacing:0">Tag:</label>
+     <select id="tagSel">${TAGS.map(t=>`<option ${c.tag===t?'selected':''}>${t}</option>`).join('')}</select></div>`;
+  $('assignBtn').onclick=()=>{const v=$('assignInput').value.trim();c.assignee=v;saveConvs();
+    pub(`${NS}/meta/${c.id}`,{action:'assign',assignee:v,by:adminName,ts:Date.now()},true);
+    adminLog('assign',(c.team||'')+' → '+v);renderConvs()};
+  $('tagSel').onchange=e=>{c.tag=e.target.value;saveConvs();
+    pub(`${NS}/meta/${c.id}`,{action:'tag',tag:c.tag,by:adminName,ts:Date.now()},true);renderConvs()};
+  $('adminMsgs').innerHTML=(c.closed?'<div class="sys">🔒 Chat closed. Messages deleted; this record auto-deletes within a few minutes.</div>':'')+
+    c.msgs.map(m=>`<div class="bubble ${m.from==='admin'?'me':'them'}">${mediaHTML(m)}<span class="meta">${time(m.ts)}${m.from==='admin'?' ✓✓':''}</span></div>`).join('')+
+    (typingConvs[c.id]?'<div class="typing">Student is typing…</div>':'');
+  $('adminMsgs').scrollTop=$('adminMsgs').scrollHeight;
 }
-function sendAdmin(text){ touch();
-  if(!activeId) return;
-  const msg = {id:uid(), from:'admin', text, ts:Date.now()};
-  convs[activeId].msgs.push(msg); convs[activeId].lastTs = msg.ts; convs[activeId].resolved = false;
-  saveConvs(); renderConvs(); renderThread();
-  pub(`${NS}/chat/${activeId}`, msg);
+function closeAdminConv(id,session,by){
+  const c=convs[id];if(!c||c.closed)return;
+  c.closed=true;c.resolved=true;c.closedAt=Date.now();if(session)c.session=session;
+  c.msgs=[];c.unread=0;c.waitingSince=null;
+  addTombstone(id,c.session);
+  saveConvs();renderConvs();if(activeId===id)renderThread();
+}
+function purgeClosedConvs(){let ch=false;Object.values(convs).forEach(c=>{if(c.closed&&Date.now()-(c.closedAt||0)>PURGE_AFTER){delete convs[c.id];ch=true}});return ch}
+function sendAdmin(text){
+  touch();if(!activeId||convs[activeId].closed||convs[activeId].blocked)return;
+  if(!rateOk()){alert('Too many messages. Please wait a minute.');return}
+  const msg={id:uid(),from:'admin',text:cleanText(text),ts:Date.now()};
+  const c=convs[activeId];c.msgs.push(msg);c.lastTs=msg.ts;c.waitingSince=null;
+  if(!c.firstReplyAt&&c.joinedAt){c.firstReplyAt=msg.ts;bumpStat('firstReplySum',Math.max(0,msg.ts-c.joinedAt));bumpStat('firstReplyCount')}
+  saveConvs();renderConvs();renderThread();
+  pub(`${NS}/chat/${activeId}`,msg);
 }
 
-if(location.hash === '#admin') adminInit(); else studentInit();
+if(location.hash==='#admin')adminInit();else studentInit();
 </script>
 </body>
 </html>
