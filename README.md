@@ -9,3 +9,8 @@ Simple WhatsApp-style support chat for OpenVerse '26.
 
 ## Deploy
 Import this repo in Vercel as a static site. No build command or environment variables needed.
+
+## Media + storage cleanup
+- Students and admin can send images (auto-compressed) and videos (max 8 MB).
+- No database/storage service is used: media travels in chunks over MQTT and lives only in the two browsers.
+- Media is deleted when the student clicks **End Chat**, or after **5 minutes of inactivity** — on both student and admin side.
