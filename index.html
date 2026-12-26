@@ -349,8 +349,8 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
   let __swReloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(__swReloaded||sessionStorage.getItem('cc-sw-v4'))return;
-    __swReloaded=true;sessionStorage.setItem('cc-sw-v4','1');location.reload();
+    if(__swReloaded||sessionStorage.getItem('cc-sw-v5'))return;
+    __swReloaded=true;sessionStorage.setItem('cc-sw-v5','1');location.reload();
   });
 }
 /* ---- spam filter (22) ---- */
@@ -358,55 +358,94 @@ const BAD=['fuck','shit','bitch','bastard','asshole','madarchod','bhenchod','ran
 function cleanText(t){let out=t;BAD.forEach(w=>{out=out.replace(new RegExp(w,'gi'),'*'.repeat(w.length))});return out}
 let sendTimes=[];
 function rateOk(){const now=Date.now();sendTimes=sendTimes.filter(t=>now-t<60000);if(sendTimes.length>=20)return false;sendTimes.push(now);return true}
-/* ---- MQTT ---- */
-let client=null;const outbox=[];let clients=[];let subTopics=[];const seenMeta=new Set();
-/* Multi-broker mesh: connect to ALL brokers, publish/subscribe on every
-   connected one, dedupe. If one broker/port is blocked on a network
-   (admin stuck on "connecting"), another broker still carries the chat,
-   and student+admin always share at least one broker. */
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
-function anyConnected(){return clients.some(c=>c.connected)}
+/* ---- Transport: same-origin HTTPS polling API (primary) + MQTT (secondary) ----
+   Public MQTT brokers use wss on non-443 ports (8084/8884/8081) which many
+   networks block -> admin stuck on "connecting". The /api/chat function on
+   this same Vercel domain rides HTTPS 443, so wherever the page loads, chat
+   connects. MQTT (EMQX only) stays as a parallel path; duplicates deduped. */
+let clients=[];let subTopics=[];const seenMeta=new Set();const seenEid=new Set();
+const outbox=[];let apiOnline=false,apiSeq=0,retainedQueue=[],pollTimer=null,msgHandler=null,statusHandler=null,lastStatus=null,everOnline=false;
+function anyConnected(){return apiOnline||clients.some(c=>c.connected)}
+function reportStatus(){
+  const on=anyConnected();if(on)everOnline=true;
+  if(lastStatus===on)return;lastStatus=on;
+  if(statusHandler)statusHandler(on,everOnline);
+}
 function subscribeAll(topics){
+  const fresh=topics.filter(t=>!subTopics.includes(t));
   subTopics=[...new Set([...subTopics,...topics])];
+  if(fresh.length)retainedQueue.push(...fresh);
   clients.forEach(c=>{if(c.connected)c.subscribe(subTopics,{qos:1})});
+  pollNow();
+}
+function deliver(topic,msg,eid){
+  if(eid){if(seenEid.has(eid))return;seenEid.add(eid);if(seenEid.size>2000)seenEid.clear()}
+  if(topic.includes('/meta/')){
+    const k=topic+'|'+(msg.action||'')+'|'+(msg.msgId||'')+'|'+(msg.session||'')+'|'+(msg.ts||'')+'|'+(msg.value||'');
+    if(seenMeta.has(k))return;seenMeta.add(k);if(seenMeta.size>500)seenMeta.clear();
+  }
+  if(msgHandler)msgHandler(topic,msg);
+}
+async function apiPost(topic,obj,retain,eid){
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({topic,payload:obj,retain:!!retain,eid})});
+  if(!r.ok)throw new Error('api '+r.status);
+  return r.json();
+}
+async function flushOutbox(){
+  while(outbox.length){
+    const q=outbox[0];
+    try{await apiPost(q.topic,q.obj,q.retain,q.eid);outbox.shift()}
+    catch(e){return}
+  }
+}
+let polling=false;
+async function pollNow(){
+  if(polling||!msgHandler)return;polling=true;
+  try{
+    const topics=subTopics.map(encodeURIComponent).join(',');
+    const ret=retainedQueue.splice(0).map(encodeURIComponent).join(',');
+    const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),9000);
+    const r=await fetch(`/api/chat?since=${apiSeq}&topics=${topics}&retained=${ret}`,{signal:ctl.signal,cache:'no-store'});
+    clearTimeout(to);
+    if(!r.ok)throw new Error('api '+r.status);
+    const d=await r.json();
+    apiOnline=true;
+    if(d.seq>apiSeq)apiSeq=d.seq;
+    (d.events||[]).forEach(ev=>deliver(ev.topic,ev.payload,ev.eid));
+    reportStatus();
+    flushOutbox();
+  }catch(e){
+    if(retainedQueue.length===0&&subTopics.length)retainedQueue.push(...subTopics);
+    apiOnline=false;reportStatus();
+  }finally{polling=false}
 }
 function connect(onMsg,onStatus){
-  let everConnected=false;
-  const report=()=>{const on=anyConnected();if(on)everConnected=true;onStatus(on,everConnected)};
-  setTimeout(()=>{if(!anyConnected())onStatus(false,false)},12000);
-  BROKERS.forEach((url,idx)=>{
-    setTimeout(()=>{
-      let c;
-      try{c=mqtt.connect(url,{clientId:'cc-'+uid(),clean:true,reconnectPeriod:3000,connectTimeout:12000,keepalive:30})}
-      catch(e){return}
-      clients.push(c);if(!client)client=c;
-      c.on('connect',()=>{
-        if(subTopics.length)c.subscribe(subTopics,{qos:1});
-        report();
-        while(outbox.length){const q=outbox.shift();clients.forEach(x=>{if(x.connected)x.publish(q.topic,q.payload,{qos:1,retain:q.retain})})}
-      });
-      c.on('offline',report);c.on('close',report);c.on('error',()=>{});
-      c.on('message',(topic,payload)=>{
-        try{
-          const msg=JSON.parse(payload.toString());
-          if(topic.includes('/meta/')){ /* dedupe mesh duplicates (rating/report counts) */
-            const k=topic+'|'+(msg.action||'')+'|'+(msg.msgId||'')+'|'+(msg.session||'')+'|'+(msg.ts||'');
-            if(seenMeta.has(k))return;seenMeta.add(k);
-            if(seenMeta.size>500)seenMeta.clear();
-          }
-          onMsg(topic,msg);
-        }catch(e){}
-      });
-    },idx*2500);
+  msgHandler=onMsg;statusHandler=onStatus;
+  pollNow();
+  if(pollTimer)clearInterval(pollTimer);
+  pollTimer=setInterval(pollNow,1500);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollNow()});
+  setTimeout(()=>{if(!anyConnected()){lastStatus=null;reportStatus()}},6000);
+  /* secondary MQTT path (best-effort, never blocks status) */
+  if(window.__mqttReady)window.__mqttReady.then(ok=>{
+    if(!ok||typeof mqtt==='undefined')return;
+    let c;
+    try{c=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'cc-'+uid(),clean:true,reconnectPeriod:15000,connectTimeout:12000,keepalive:30})}
+    catch(e){return}
+    clients.push(c);
+    c.on('connect',()=>{if(subTopics.length)c.subscribe(subTopics,{qos:1});reportStatus()});
+    c.on('offline',reportStatus);c.on('close',reportStatus);c.on('error',()=>{});
+    c.on('message',(topic,payload)=>{try{deliver(topic,JSON.parse(payload.toString()))}catch(e){}});
   });
-  return client;
 }
-/* Never drop a message: queue while connecting/reconnecting, flush on connect */
+/* Never drop a message: POST to API, queue+retry on failure, mirror to MQTT */
 function pub(topic,obj,retain=false){
-  const payload=JSON.stringify(obj);
+  const eid=uid();
+  apiPost(topic,obj,retain,eid).then(()=>{apiOnline=true;reportStatus()})
+    .catch(()=>{outbox.push({topic,obj,retain,eid});apiOnline=false;reportStatus()});
   const live=clients.filter(c=>c.connected);
-  if(live.length)live.forEach(c=>c.publish(topic,payload,{qos:1,retain}));
-  else outbox.push({topic,payload,retain});
+  if(live.length)live.forEach(c=>c.publish(topic,JSON.stringify(obj),{qos:1,retain}));
 }
 /* ---- media: chunked, capped, ephemeral (3,4,5) ---- */
 const MEDIA_TTL=5*60*1000,FILE_MAX=2*1024*1024,VIDEO_MAX=8*1024*1024,VOICE_MAX=1500*1024;
@@ -956,15 +995,7 @@ function sendAdmin(text){
   pub(`${NS}/chat/${activeId}`,msg);
 }
 
-window.__mqttReady.then(ok=>{
-  if(!ok){
-    const el=document.getElementById(location.hash==='#admin'?'adminStatus':'studentStatus');
-    if(el)el.textContent='could not load chat library — check internet and refresh';
-    const gate=document.getElementById('adminErr');
-    if(gate&&location.hash==='#admin')gate.textContent='Chat library failed to load. Check internet and refresh.';
-  }
-  if(location.hash==='#admin')adminInit();else studentInit();
-});
+if(location.hash==='#admin')adminInit();else studentInit();
 </script>
 </body>
 </html>
