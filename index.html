@@ -335,14 +335,21 @@ function cleanText(t){let out=t;BAD.forEach(w=>{out=out.replace(new RegExp(w,'gi
 let sendTimes=[];
 function rateOk(){const now=Date.now();sendTimes=sendTimes.filter(t=>now-t<60000);if(sendTimes.length>=20)return false;sendTimes.push(now);return true}
 /* ---- MQTT ---- */
-let client=null;
+let client=null;const outbox=[];
 function connect(onMsg,onStatus){
-  client=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'cc-'+uid(),clean:true,reconnectPeriod:2000});
-  client.on('connect',()=>onStatus(true));client.on('offline',()=>onStatus(false));client.on('error',()=>onStatus(false));
+  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'cc-'+uid(),clean:true,reconnectPeriod:2000,connectTimeout:15000,keepalive:30});
+  client.on('connect',()=>{onStatus(true);
+    while(outbox.length){const q=outbox.shift();client.publish(q.topic,q.payload,{qos:1,retain:q.retain})}});
+  client.on('offline',()=>onStatus(false));client.on('close',()=>onStatus(false));
   client.on('message',(topic,payload)=>{try{onMsg(topic,JSON.parse(payload.toString()))}catch(e){}});
   return client;
 }
-function pub(topic,obj,retain=false){if(client&&client.connected)client.publish(topic,JSON.stringify(obj),{qos:1,retain})}
+/* Never drop a message: queue while connecting/reconnecting, flush on connect */
+function pub(topic,obj,retain=false){
+  const payload=JSON.stringify(obj);
+  if(client&&client.connected)client.publish(topic,payload,{qos:1,retain});
+  else outbox.push({topic,payload,retain});
+}
 /* ---- media: chunked, capped, ephemeral (3,4,5) ---- */
 const MEDIA_TTL=5*60*1000,FILE_MAX=2*1024*1024,VIDEO_MAX=8*1024*1024,VOICE_MAX=1500*1024;
 let lastActivity=Date.now(),chunks={};
@@ -422,7 +429,7 @@ const FAQ=[ /* (7) */
  [/login|password|account/i,'Use the same email you registered with on Unstop. If your account was created after 8:30 AM on 24 Dec, it was ready by 9 PM the same day — try logging in again.'],
  [/round 2|ppt/i,'Round 2 is PPT submission, 27–29 Dec 2026. Shortlisted teams from Round 1 move to Round 2.'],
  [/deadline|last date|when.*end/i,'Round 1 (Idea): 24–26 Dec. Round 2 (PPT): 27–29 Dec. Round 3 (Demo): 30 Dec–1 Jan. Winners: 2 Jan 2027.']];
-let me=null,myMsgs=[],chatClosed=false,blocked=false,adminLastSeen=0,typingTimer=null,offlineReplied=false,unreadCount=0,lastStudentMsgTs=Date.now();
+let me=null,myMsgs=[],chatClosed=false,blocked=false,adminLastSeen=0,typingTimer=null,unreadCount=0,lastStudentMsgTs=Date.now(),pendingAck=new Set();
 function studentInit(){
   $('darkBtnJoin').onclick=toggleDark;
   const saved=localStorage.getItem('cc-student');
@@ -446,7 +453,7 @@ function joinStudent(){
 function presenceText(){
   if(chatClosed)return'chat closed';
   if(blocked)return'blocked by support';
-  if(Date.now()-adminLastSeen<45000)return 'online - replies here';
+  if(Date.now()-adminLastSeen<35000)return 'online - replies here';
   if(adminLastSeen)return 'last seen '+time(adminLastSeen)+' • replies here';
   return 'replies here • support will respond soon';
 }
@@ -454,7 +461,7 @@ function enterStudent(){
   $('join').classList.add('hidden');$('app').classList.remove('hidden');
   $('darkBtn').onclick=toggleDark;
   myMsgs=JSON.parse(localStorage.getItem('cc-msgs-'+me.id)||'[]');
-  if(!myMsgs.length){myMsgs.push({id:uid(),from:'admin',text:`Hey ${me.team} 👋 Welcome to OpenVerse '26 support. Ask your doubt here — Team CampusCode will reply in this chat.`,ts:Date.now()});saveMy()}
+  myMsgs=myMsgs.filter(m=>m.from!=='bot'); /* bot messages removed */
   renderStudent();
   $('quick').innerHTML=QUICK.map(q=>`<button>${esc(q)}</button>`).join('');
   [...$('quick').children].forEach(b=>b.onclick=()=>sendStudent(b.textContent));
@@ -469,13 +476,17 @@ function enterStudent(){
       return}
     if(topic===`${NS}/typing/${me.id}`&&msg.from==='admin'){showTyping();return}
     if(topic===`${NS}/meta/${me.id}`){
+      if(msg.action==='ack'&&msg.msgId){pendingAck.delete(msg.msgId);return}
       if(msg.action==='block'){blocked=!!msg.blocked;if(blocked){myMsgs.push({id:uid(),from:'sys',text:'🚫 You have been blocked by support. Please contact CampusCode through official channels.',ts:Date.now()});saveMy();renderStudent();$('studentComposer').classList.add('hidden');$('quick').classList.add('hidden')}}
       return}
     if(topic===`${NS}/control/${me.id}`&&msg.action==='close'&&(!msg.session||msg.session===me.session)){closeStudentChat(msg.from);return}
     if(chatClosed||blocked)return;
-    if(topic===`${NS}/chat/${me.id}`&&msg.from==='admin'&&!myMsgs.find(m=>m.id===msg.id)){
+    if(topic===`${NS}/chat/${me.id}`&&msg.from==='admin'){
+      pub(`${NS}/meta/${me.id}`,{action:'ack',msgId:msg.id,from:'student',ts:Date.now()});
+      if(!myMsgs.find(m=>m.id===msg.id)){
       hideTyping();myMsgs.push(msg);saveMy();renderStudent();beep();notify('Team CampusCode replied',msg.text);
       if(document.hidden){unreadCount++;document.title=`(${unreadCount}) CampusCode Support`}
+      }
     }
     if(topic===`${NS}/media/${me.id}`&&msg.from==='admin')
       receiveChunk(msg,m=>{if(!myMsgs.find(x=>x.id===m.id)){myMsgs.push(m);saveMy();renderStudent();beep()}});
@@ -540,7 +551,10 @@ function enterStudent(){
       closeStudentChat('auto');
     }
     $('studentStatus').textContent=presenceText();
-  },30000);
+    pub(`${NS}/join/${me.id}`,{...me,ts:Date.now(),online:true},true);
+    /* resend until admin acks (broker has no retained/store) */
+    myMsgs.filter(m=>pendingAck.has(m.id)).forEach(m=>pub(`${NS}/chat/${me.id}`,m));
+  },10000);
 }
 function showTyping(){hideTyping();const d=document.createElement('div');d.className='typing';d.id='typingEl';d.textContent='Team CampusCode is typing...';$('msgs').appendChild(d);$('msgs').scrollTop=$('msgs').scrollHeight;clearTimeout(typingTimer);typingTimer=setTimeout(hideTyping,4000)}
 function hideTyping(){const d=$('typingEl');if(d)d.remove()}
@@ -560,16 +574,9 @@ function sendStudent(text){
   const clean=cleanText(text);
   const msg={id:uid(),from:'student',team:me.team,email:me.email,session:me.session,text:clean,ts:Date.now()};
   myMsgs.push(msg);saveMy();renderStudent();
-  pub(`${NS}/chat/${me.id}`,msg);
   pub(`${NS}/join/${me.id}`,{...me,ts:Date.now(),online:true},true);
-  /* FAQ bot (7) + offline auto-reply (19) */
-  const faq=FAQ.find(([re])=>re.test(clean));
-  setTimeout(()=>{
-    if(chatClosed)return;
-    if(faq){myMsgs.push({id:uid(),from:'bot',text:'🤖 Quick answer: '+faq[1]+'\n\nIf this does not solve it, Team CampusCode will reply here.',ts:Date.now()});saveMy();renderStudent()}
-    else if(Date.now()-adminLastSeen>2*60*1000&&!offlineReplied){offlineReplied=true;
-      myMsgs.push({id:uid(),from:'bot',text:'🤖 Team CampusCode is currently away. Your message is saved — we will reply in this chat as soon as we are back. Please keep this tab/link handy.',ts:Date.now()});saveMy();renderStudent()}
-  },900);
+  pendingAck.add(msg.id);
+  pub(`${NS}/chat/${me.id}`,msg);
 }
 function saveMy(){try{localStorage.setItem('cc-msgs-'+me.id,JSON.stringify(myMsgs.slice(-200)))}catch(e){purgeMedia(myMsgs);try{localStorage.setItem('cc-msgs-'+me.id,JSON.stringify(myMsgs.slice(-200)))}catch(e2){}}}
 function renderStudent(){
@@ -592,7 +599,7 @@ const DEFAULT_CANNED=[
  'Done ✅ Anything else?',
  'Thanks for reaching out 🙏 All the best for OpenVerse \'26!'];
 const TAGS=['General','Round 1','Submission','Team','Adaption Labs','Payment','Certificate','Technical'];
-let convs={},activeId=null,adminName=localStorage.getItem('cc-admin-name')||'Admin',typingConvs={};
+let convs={},activeId=null,adminName=localStorage.getItem('cc-admin-name')||'Admin',typingConvs={},pendingAckAdmin=new Set();
 function canned(){try{return JSON.parse(localStorage.getItem('cc-canned')||'null')||[...DEFAULT_CANNED]}catch(e){return[...DEFAULT_CANNED]}}
 function adminLog(action,detail){ /* (20) */
   const log=JSON.parse(localStorage.getItem('cc-admin-log')||'[]');
@@ -635,6 +642,10 @@ function enterAdmin(){
   $('darkBtnA').onclick=toggleDark;
   convs=JSON.parse(localStorage.getItem('cc-admin-convs')||'{}');
   purgeClosedConvs();renderConvs();renderCanned();
+  setInterval(()=>{pub(`${NS}/presence/admin`,{from:'admin',name:adminName,ts:Date.now()},true);
+    Object.values(convs).forEach(c=>{if(!c.closed)c.msgs.filter(m=>pendingAckAdmin.has(m.id)).forEach(m=>pub(`${NS}/chat/${c.id}`,m))});
+  },10000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pub(`${NS}/presence/admin`,{from:'admin',name:adminName,ts:Date.now()},true)});
   setInterval(()=>{
     let changed=purgeClosedConvs();
     /* SLA + auto-close checks (14,24) */
@@ -654,7 +665,9 @@ function enterAdmin(){
     if(topic.startsWith(`${NS}/join/`)){
       if(!msg.id||!msg.team)return;
       const ex=convs[msg.id];
-      if(ex&&ex.closed&&(!ex.session||ex.session===msg.session))return;
+      if(ex&&ex.closed&&(!ex.session||ex.session===msg.session)){
+        pub(`${NS}/control/${msg.id}`,{action:'close',from:'admin',session:ex.session||msg.session||'',ts:Date.now()},true);return}
+      if(ex&&ex.blocked)pub(`${NS}/meta/${msg.id}`,{action:'block',blocked:true,by:adminName,ts:Date.now()},true);
       if(ex&&ex.closed&&msg.session&&ex.session!==msg.session)delete convs[msg.id];
       const isNew=!convs[msg.id];
       const c=convs[msg.id]||{id:msg.id,msgs:[],unread:0,joinedAt:msg.ts||Date.now()};
@@ -672,6 +685,7 @@ function enterAdmin(){
     }
     if(topic.startsWith(`${NS}/meta/`)){ /* (6,12,13,17,23,25) sync */
       const id=topic.split('/').pop();const c=convs[id];
+      if(msg.action==='ack'&&msg.msgId){pendingAckAdmin.delete(msg.msgId);return}
       if(msg.action==='rating'){bumpStat('ratingSum',msg.value);bumpStat('ratingCount');
         if(c){c.rating=msg.value;saveConvs();renderConvs();if(activeId===id)renderThread()}return}
       if(msg.action==='report'){bumpStat('reports');
@@ -684,6 +698,7 @@ function enterAdmin(){
     }
     if(topic.startsWith(`${NS}/media/`)){
       const id=topic.split('/').pop();
+      if(convs[id]&&convs[id].closed&&msg.session&&convs[id].session!==msg.session)delete convs[id];
       if(convs[id]&&(convs[id].closed||convs[id].blocked))return;
       receiveChunk(msg,m=>{
         const c=convs[id]||{id,team:m.team||'Team',email:m.email||'',msgs:[],unread:0};
@@ -700,11 +715,13 @@ function enterAdmin(){
     }
     if(topic.startsWith(`${NS}/chat/`)){
       const id=topic.split('/').pop();
+      if(convs[id]&&convs[id].closed&&msg.session&&convs[id].session!==msg.session)delete convs[id];
       if(convs[id]&&(convs[id].closed||convs[id].blocked))return;
       const isNew=!convs[id];
       const c=convs[id]||{id,team:msg.team||'Team',email:msg.email||'',msgs:[],unread:0,joinedAt:msg.ts};
       if(msg.team)c.team=msg.team;if(msg.email)c.email=msg.email;if(msg.session)c.session=msg.session;
       if(isNew)bumpStat('chatsTotal');
+      if(msg.from==='student')pub(`${NS}/meta/${id}`,{action:'ack',msgId:msg.id,from:'admin',ts:Date.now()});
       if(!c.msgs.find(m=>m.id===msg.id)){
         c.msgs.push(msg);c.lastTs=msg.ts;
         if(msg.from==='student'){c.waitingSince=c.waitingSince||msg.ts;
@@ -877,6 +894,7 @@ function sendAdmin(text){
   const c=convs[activeId];c.msgs.push(msg);c.lastTs=msg.ts;c.waitingSince=null;
   if(!c.firstReplyAt&&c.joinedAt){c.firstReplyAt=msg.ts;bumpStat('firstReplySum',Math.max(0,msg.ts-c.joinedAt));bumpStat('firstReplyCount')}
   saveConvs();renderConvs();renderThread();
+  pendingAckAdmin.add(msg.id);
   pub(`${NS}/chat/${activeId}`,msg);
 }
 
