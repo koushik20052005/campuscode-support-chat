@@ -9,7 +9,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+/* MQTT library with CDN fallbacks (one blocked CDN must not break chat) */
+window.__mqttReady=new Promise(res=>{
+  const cdns=['https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
+              'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js'];
+  let i=0;
+  (function load(){
+    if(window.mqtt)return res(true);
+    if(i>=cdns.length)return res(false);
+    const sc=document.createElement('script');sc.src=cdns[i++];
+    sc.onload=()=>window.mqtt?res(true):load();
+    sc.onerror=load;
+    setTimeout(()=>{if(!window.mqtt)load()},8000);
+    document.head.appendChild(sc);
+  })();
+});
+</script>
 <style>
 /* ===== CampusCode ARENA design system — BUILD / COMPETE / SHIP =====
    Identity: ink black + violet + lime stripes, cream grid (light),
@@ -328,26 +345,67 @@ applyDark();
 let audioCtx=null;
 function beep(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=880;g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.35);o.start();o.stop(audioCtx.currentTime+.35)}catch(e){}}
 function notify(title,body){if(window.Notification&&Notification.permission==='granted'&&document.hidden){try{new Notification(title,{body})}catch(e){}}}
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
+  let __swReloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(__swReloaded||sessionStorage.getItem('cc-sw-v4'))return;
+    __swReloaded=true;sessionStorage.setItem('cc-sw-v4','1');location.reload();
+  });
+}
 /* ---- spam filter (22) ---- */
 const BAD=['fuck','shit','bitch','bastard','asshole','madarchod','bhenchod','randi','lanja','puka','dengu'];
 function cleanText(t){let out=t;BAD.forEach(w=>{out=out.replace(new RegExp(w,'gi'),'*'.repeat(w.length))});return out}
 let sendTimes=[];
 function rateOk(){const now=Date.now();sendTimes=sendTimes.filter(t=>now-t<60000);if(sendTimes.length>=20)return false;sendTimes.push(now);return true}
 /* ---- MQTT ---- */
-let client=null;const outbox=[];
+let client=null;const outbox=[];let clients=[];let subTopics=[];const seenMeta=new Set();
+/* Multi-broker mesh: connect to ALL brokers, publish/subscribe on every
+   connected one, dedupe. If one broker/port is blocked on a network
+   (admin stuck on "connecting"), another broker still carries the chat,
+   and student+admin always share at least one broker. */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+function anyConnected(){return clients.some(c=>c.connected)}
+function subscribeAll(topics){
+  subTopics=[...new Set([...subTopics,...topics])];
+  clients.forEach(c=>{if(c.connected)c.subscribe(subTopics,{qos:1})});
+}
 function connect(onMsg,onStatus){
-  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'cc-'+uid(),clean:true,reconnectPeriod:2000,connectTimeout:15000,keepalive:30});
-  client.on('connect',()=>{onStatus(true);
-    while(outbox.length){const q=outbox.shift();client.publish(q.topic,q.payload,{qos:1,retain:q.retain})}});
-  client.on('offline',()=>onStatus(false));client.on('close',()=>onStatus(false));
-  client.on('message',(topic,payload)=>{try{onMsg(topic,JSON.parse(payload.toString()))}catch(e){}});
+  let everConnected=false;
+  const report=()=>{const on=anyConnected();if(on)everConnected=true;onStatus(on,everConnected)};
+  setTimeout(()=>{if(!anyConnected())onStatus(false,false)},12000);
+  BROKERS.forEach((url,idx)=>{
+    setTimeout(()=>{
+      let c;
+      try{c=mqtt.connect(url,{clientId:'cc-'+uid(),clean:true,reconnectPeriod:3000,connectTimeout:12000,keepalive:30})}
+      catch(e){return}
+      clients.push(c);if(!client)client=c;
+      c.on('connect',()=>{
+        if(subTopics.length)c.subscribe(subTopics,{qos:1});
+        report();
+        while(outbox.length){const q=outbox.shift();clients.forEach(x=>{if(x.connected)x.publish(q.topic,q.payload,{qos:1,retain:q.retain})})}
+      });
+      c.on('offline',report);c.on('close',report);c.on('error',()=>{});
+      c.on('message',(topic,payload)=>{
+        try{
+          const msg=JSON.parse(payload.toString());
+          if(topic.includes('/meta/')){ /* dedupe mesh duplicates (rating/report counts) */
+            const k=topic+'|'+(msg.action||'')+'|'+(msg.msgId||'')+'|'+(msg.session||'')+'|'+(msg.ts||'');
+            if(seenMeta.has(k))return;seenMeta.add(k);
+            if(seenMeta.size>500)seenMeta.clear();
+          }
+          onMsg(topic,msg);
+        }catch(e){}
+      });
+    },idx*2500);
+  });
   return client;
 }
 /* Never drop a message: queue while connecting/reconnecting, flush on connect */
 function pub(topic,obj,retain=false){
   const payload=JSON.stringify(obj);
-  if(client&&client.connected)client.publish(topic,payload,{qos:1,retain});
+  const live=clients.filter(c=>c.connected);
+  if(live.length)live.forEach(c=>c.publish(topic,payload,{qos:1,retain}));
   else outbox.push({topic,payload,retain});
 }
 /* ---- media: chunked, capped, ephemeral (3,4,5) ---- */
@@ -491,10 +549,10 @@ function enterStudent(){
     if(topic===`${NS}/media/${me.id}`&&msg.from==='admin')
       receiveChunk(msg,m=>{if(!myMsgs.find(x=>x.id===m.id)){myMsgs.push(m);saveMy();renderStudent();beep()}});
     if(topic===`${NS}/control/${me.id}`&&msg.action==='purge-media'){if(purgeMedia(myMsgs)){saveMy();renderStudent()}}
-  },online=>{
-    $('studentStatus').textContent=online?presenceText():'connecting…';
+  },(online,ever)=>{
+    $('studentStatus').textContent=online?presenceText():(ever?'reconnecting…':'connecting… retrying, check internet');
     if(online){
-      client.subscribe([`${NS}/chat/${me.id}`,`${NS}/media/${me.id}`,`${NS}/control/${me.id}`,`${NS}/typing/${me.id}`,`${NS}/meta/${me.id}`,`${NS}/presence/admin`,`${NS}/broadcast`],{qos:1});
+      subscribeAll([`${NS}/chat/${me.id}`,`${NS}/media/${me.id}`,`${NS}/control/${me.id}`,`${NS}/typing/${me.id}`,`${NS}/meta/${me.id}`,`${NS}/presence/admin`,`${NS}/broadcast`]);
       pub(`${NS}/join/${me.id}`,{...me,ts:Date.now(),online:true},true);
     }
   });
@@ -731,9 +789,9 @@ function enterAdmin(){
         convs[id]=c;saveConvs();renderConvs();if(activeId===id)renderThread();
       }
     }
-  },online=>{
-    $('adminStatus').textContent=online?`online • live inbox • ${adminName}`:'connecting…';
-    if(online){client.subscribe([`${NS}/join/+`,`${NS}/chat/+`,`${NS}/media/+`,`${NS}/control/+`,`${NS}/typing/+`,`${NS}/meta/+`],{qos:1});
+  },(online,ever)=>{
+    $('adminStatus').textContent=online?`online • live inbox • ${adminName}`:(ever?'reconnecting…':'connecting… retrying, check internet');
+    if(online){subscribeAll([`${NS}/join/+`,`${NS}/chat/+`,`${NS}/media/+`,`${NS}/control/+`,`${NS}/typing/+`,`${NS}/meta/+`]);
       pub(`${NS}/presence/admin`,{from:'admin',name:adminName,ts:Date.now()},true)}
   });
   if(window.Notification&&Notification.permission==='default')Notification.requestPermission();
@@ -898,7 +956,15 @@ function sendAdmin(text){
   pub(`${NS}/chat/${activeId}`,msg);
 }
 
-if(location.hash==='#admin')adminInit();else studentInit();
+window.__mqttReady.then(ok=>{
+  if(!ok){
+    const el=document.getElementById(location.hash==='#admin'?'adminStatus':'studentStatus');
+    if(el)el.textContent='could not load chat library — check internet and refresh';
+    const gate=document.getElementById('adminErr');
+    if(gate&&location.hash==='#admin')gate.textContent='Chat library failed to load. Check internet and refresh.';
+  }
+  if(location.hash==='#admin')adminInit();else studentInit();
+});
 </script>
 </body>
 </html>
